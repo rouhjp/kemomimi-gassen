@@ -10,7 +10,7 @@
 <meta property="og:title" content="けもみみ合戦">
 <meta property="og:description" content="けもみみを雇って並べて、あとは自動で戦うオートバトラー。8 人で戦って、最後の 1 人を目指そう。ブラウザで無料で遊べます。">
 <meta property="og:url" content="https://rouhjp.github.io/kemomimi-gassen/">
-<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxavcxmy">
+<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxavsb3c">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="けもみみ合戦。けもみみたちが並んでいる絵">
@@ -30,7 +30,7 @@
 </div>
 <dialog id="dlg"></dialog>
 <iframe id="dress" title="着せ替え" tabindex="-1" aria-hidden="true"></iframe>
-<script src="cards.js?v=1205p"></script><script src="img/list.js?v=156390d5"></script><script src="logic.js?v=1206f"></script><script src="rank.js?v=1206e"></script><script src="plan.js?v=1206a"></script><script src="sound.js?v=1205e"></script><script>
+<script src="cards.js?v=1205p"></script><script src="img/list.js?v=156390d5"></script><script src="logic.js?v=1206g"></script><script src="rank.js?v=1206h"></script><script src="plan.js?v=1206b"></script><script src="sound.js?v=1205e"></script><script>
 "use strict";
 const snd = (n, o) => SND.play(n, o);   // 効果音は sound.js
 const $ = (i) => document.getElementById(i), KEY = "mimimoke_chess8", INK = "#28201a", cv = $("c"), g = cv.getContext("2d"), wait = (ms) => new Promise((r) => setTimeout(r, ms)), QC = { N: "#b9b1a3", R: "#6ba3cf", SR: "#e2a93b", SSR: "#e07fa8" };   // QC = 値段ごとの、わくの色
@@ -140,7 +140,7 @@ function ui() {
   if (none() && !busy && S.gold < least() && least() < 9) { S.gold = least(); setTimeout(() => tell("どんぐりを拾った！", "coin"), 300); }
   const sp = spec(), n = board().length, N = $("now"), o = sp ? null : look ?? S.next, c = UPCOST[S.lv]; $("rd").innerHTML = `<b>${S.r}</b> 回戦`;
   N.className = spy() ? "see" : sp ? "txt" : "nx"; N.innerHTML = sp ? `<span><span class="w">あなたは ${S.out} 位でした・</span>観戦中（のこり ${alive8(S).length} 人）</span>` : spy() ? `${av(o)}<span>${nameOf(o)} の盤<span class="w">を見ています</span></span><button><span class="w">自分の対戦に</span>もどる</button>` : `${av(o)}<span><span class="w">${B ? "戦い中" : "つぎの相手"}: </span>${nameOf(o)}${S.ghost ? " のかげ" : ""}</span>`; if (spy()) N.querySelector("button").onclick = () => { look = null; ui(); };
-  const lk = $("lk"); lk.hidden = sp; lk.innerHTML = ic(S.lock ? "lock" : "unlock"); lk.classList.toggle("on", !!S.lock); lk.setAttribute("aria-pressed", !!S.lock); lk.title = S.lock ? "募集をロック中（次の回戦も同じ募集）。押すと解除" : "募集をロック（次の回戦も同じ募集にする）"; lk.setAttribute("aria-label", "募集をロック");
+  const lk = $("lk"); lk.hidden = sp; lk.innerHTML = ic(S.lock ? "lock" : "unlock"); lk.classList.toggle("on", !!S.lock); lk.setAttribute("aria-pressed", !!S.lock); lk.title = S.lock ? "募集をロック中（次の回戦も同じ募集。進むと外れる）。押すと解除" : "募集をロック（次の回戦も同じ募集にする）"; lk.setAttribute("aria-label", "募集をロック");
   ODL.hidden = sp; ODL.innerHTML = `<span>募集の出やすさ</span>${odds(S.lv)}`;
   purse();
   $("cap").hidden = sp; $("cap").className = "card" + (!B && n < S.lv && bench().length ? " more" : ""); $("cap").innerHTML = `出ている数<b>${n}<small> / ${S.lv} 匹</small></b>`;
@@ -218,7 +218,7 @@ async function share(d = shareOf()) { if (navigator.share && matchMedia("(pointe
 let howTab = 0; const oddsTable = () => `<table class="otb"><tr><th>出せる数</th>${KEYS.map((k) => `<th>${coin(COST[k])}<small>${PLAY.filter((c) => c.r === k).length} 匹</small></th>`).join("")}</tr>${Object.keys(ODDS).map((lv) => `<tr><td>${lv} 匹</td>${ODDS[lv].map((v) => `<td>${v ? v + "%" : "—"}</td>`).join("")}</tr>`).join("")}</table>`;
 const rules = () => [
   ["どんぐり", `<ul><li>毎回の戦いのあとに <b>+6</b>。勝つと さらに <b>+1</b></li><li><b>利子</b>: 戦いが終わったときに持っているどんぐり 10 こごとに <b>+1</b>（最大 +3。30 こ以上は同じ）</li><li>${ty("はいたつ")} がそろって勝つと、さらに +${TRAITS.はいたつ.v[0]}（${TRAITS.はいたつ.at[0]} 匹）/ +${TRAITS.はいたつ.v[1]}（${TRAITS.はいたつ.at[1]} 匹）</li></ul>`],
-  ["募集", `<ul><li>募集は 5 枠。「募集しなおす」（どんぐり 2）で入れかえられます</li><li>鍵のボタンで <b>ロック</b> すると、次の回戦も同じ募集のまま（もう一度押すと解除）</li><li>★★★ になったけもみみは、もう募集に出ません。あと少しで ★★★ のときも、足りない数より多くは出ません</li></ul><p>各枠は、下の割合で値段が決まり、その値段のけもみみの中から 1 匹が選ばれます。「出せる数」が多いほど、高いけもみみが出やすくなります。</p>${oddsTable()}`],
+  ["募集", `<ul><li>募集は 5 枠。「募集しなおす」（どんぐり 2）で入れかえられます</li><li>鍵のボタンで <b>ロック</b> すると、次の回戦も同じ募集のまま（ロックは 1 回戦ぶん。次の回戦に進むと外れます）</li><li>★★★ になったけもみみは、もう募集に出ません。あと少しで ★★★ のときも、足りない数より多くは出ません</li></ul><p>各枠は、下の割合で値段が決まり、その値段のけもみみの中から 1 匹が選ばれます。「出せる数」が多いほど、高いけもみみが出やすくなります。</p>${oddsTable()}`],
   ["★ の進化", `<ul><li>同じキャラが 3 匹そろうと ★★ に進化します</li><li>★★ が 2 匹そろうと ★★★ に進化します（はじめの ★ で数えると 6 匹）</li><li>強さ（体力・攻撃）は ★★ で ${STAR[2]} 倍、★★★ で ${STAR[3]} 倍</li></ul>`],
   ["出せる数と控え", `<ul><li>盤に出せる数は 3 匹から。どんぐりで 1 匹ずつ増やせます（最大 8 匹）</li><li>増やすのに使うどんぐり: ${Object.keys(UPCOST).map((lv) => `${lv}→${+lv + 1} 匹は <b>${UPCOST[lv]}</b> こ`).join("、")}</li><li>控えには ${BENCH} 匹まで置けます</li><li>森に帰すと、そのけもみみに使ったどんぐりが <b>全部</b> 戻ります</li></ul>`],
   ["負けたとき", `<ul><li>♥ は ${RHP} から。負けると「1 + 回戦の数 ÷ 3（切り捨て）+ 相手の残っているけもみみの数」だけ減ります</li><li>♥ が 0 になると脱落。最後の 1 人が優勝です</li><li>人数が奇数のときは、1 人がだれかの「かげ」（そのチームの写し）と戦います</li></ul>`],
@@ -264,8 +264,8 @@ function history8(tab = 0) {
 }
 // ---- 実績（2026-12-06、ユーザーの案）。localStorage KEY_ach = { v: 2, d: {名前: 取った時刻}, u: [盤に出して戦ったキャラ], c: {キャラ: 使った試合の数} }
 // 試し中のルール（planNow）と観戦のときは数えない。グループは 戦いのはじめに盤にいる ちがうキャラの数（グループの効果と同じ数え方）
-// GA: キャラ一覧と同じ順。4 匹（騎士団は 3 匹しかいないので 3）
-const ACHK = KEY + "_ach", GA = Object.keys(TRAITS).filter((k) => PLAY.some((c) => DEFS[c.id][2] === k)).map((k) => [k, Math.min(4, PLAY.filter((c) => DEFS[c.id][2] === k).length)]), gN = (k) => PLAY.filter((c) => DEFS[c.id][2] === k).length;
+// GA: キャラ一覧と同じ順。4 匹（騎士団は 3 匹しかいないので 3、インドアは 3 匹で 2 つめの段なので 3。運び屋は 4 匹 = 全員）
+const ACHK = KEY + "_ach", GA = Object.keys(TRAITS).filter((k) => PLAY.some((c) => DEFS[c.id][2] === k)).map((k) => [k, Math.min(k === "のんびり" ? 3 : 4, PLAY.filter((c) => DEFS[c.id][2] === k).length)]), gN = (k) => PLAY.filter((c) => DEFS[c.id][2] === k).length;
 const NICK = { めぐみ: "森の守り手", きし: "円卓の王", ぐんたい: "歴戦の司令官", のんびり: "一家の大黒柱", はたらく: "革命の旗手", はいたつ: "伝説の配達人", たび: "マルチアスリート" };   // 実績の通り名（2026-12-06）。[名前, 通り名, 取り方, アイコン]
 const ACH = [["win", "合戦の覇者", "優勝する", ["crown"]], ["win18", "けもみみ無双", "難易度 18（むずかしい）以上で優勝する", ["crown", "18"]], ["perfect", "無敗の伝説", "1 回も負けずに優勝する", ["crown", "全勝"]], ["star3", "星を束ねる者", "★★★ のけもみみをつくる", [0, "★★★"]],
   ...GA.map(([k, n]) => ["g_" + k, NICK[k] || TRAITS[k].nm, `${TRAITS[k].nm}の ちがうキャラを ${n} 匹${n < gN(k) ? "以上" : ""} 盤に出して戦う`]), ["all", "けもみみマスター", "すべてのけもみみを 1 回以上 盤に出して戦う", ["acorn", "36"]]];

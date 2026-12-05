@@ -18,7 +18,7 @@ function botTurn(p, rnd = Math.random) {   // 買い物 → 並べる
   const n = {}, side = p.side ? [3, 4, 2, 5, 1, 6, 0] : [3, 2, 4, 1, 5, 0, 6]; team.forEach((u) => { const y = { F: 4, S: 6, G: 7 }[DEFS[u.id][0]]; u.x = side[(n[y] = (n[y] || 0) + 1) - 1]; u.y = y; }); let b = 0; own.forEach((u) => { if (u.y < 0) u.x = b++; });
 }
 // ---- つよいライバル。KNOW = 本当の強さ（learn.js で測った数字。キャラやわざの強さを変えたら測り直す）
-const KNOW = { id: [3.27, 2.89, 1.87, 3.45, 3.76, 2.09, 2.12, 1.81, 2.08, 1.07, 1.88, 1.8, 2.15, 1.76, 1.47, 1.38, 1.42, 1.28, 1.78, 1.44, 0.88, 1.78, 1.59, 1.6, 1.33, 0.64, 1.14, 0.93, 0.93, 0.97, 0.69, 0.91, 1.13, 1.33, 1.12, 1.14, 1.05], s2: [1.16, 1.49, 1.8, 2.44], s3: [3.13, 3.87, 4.87, 5.86], tr: { めぐみ: [1.62, 4], きし: [1.26, 2.85], ぐんたい: [0.83, 2.57], のんびり: [0.71, 3.03], はたらく: [0.61, 2.45], たび: [0.74, 2.6], はいたつ: [-0.16, -0.5], しぜん: [0.79, 1.34], ごはん: [0.94, 2.11] } };   // 7 パークで測った数字。しぜん・ごはん だけは前の 8 パークのとき（試し用）
+const KNOW = { id: [3.47, 3, 2.01, 3.57, 3.87, 2.18, 2.15, 1.87, 2.15, 1.16, 1.91, 1.74, 2.16, 1.88, 1.54, 1.58, 1.58, 1.32, 1.94, 1.49, 0.95, 1.67, 1.54, 1.6, 1.36, 0.66, 1.07, 1.07, 1.07, 1.1, 0.7, 0.99, 1.21, 1.37, 1.01, 1.24, 1.14], s2: [1.18, 1.49, 1.79, 2.36], s3: [3.19, 3.98, 4.69, 5.78], tr: { めぐみ: [1.61, 3.91], きし: [1.28, 3.06], ぐんたい: [1.05, 2.82], のんびり: [0.73, 2.31], はたらく: [0.65, 2.54], たび: [0.63, 2.38], はいたつ: [0, -0.3], しぜん: [0.79, 1.34], ごはん: [0.94, 2.11] } };   // 7 パークで測った数字。しぜん・ごはん だけは前の 8 パークのとき（試し用）
 const TIER = { 1: 0, 2: 1, 3: 2, 5: 3 }, worth = (u) => KNOW.id[u.id] + (u.star > 1 ? KNOW[u.star === 2 ? "s2" : "s3"][TIER[costOf(u.id)]] : 0);
 let CASH = 0;   // 勝つともらえる どんぐり 1 こ を、戦いの強さ いくつ分とみるか（smartTurn が決める）
 function rate(T) { const n = {}; let v = 0; for (const u of T) { v += worth(u); const k = DEFS[u.id][2]; n[k] = (n[k] || 0) + 1; } for (const k in n) { const l = TRAITS[k].at.filter((a) => n[k] >= a).length; if (l) v += KNOW.tr[k][Math.min(l, 2) - 1] * (l > 2 ? 1.6 : 1) + (k === "はいたつ" ? CASH * TRAITS[k].v[l - 1] : 0); } return v; }
@@ -78,5 +78,5 @@ function endRound(S, B, rnd = Math.random, me = 0) {   // B = 画面で見た戦
   before.filter((i) => pl(S, i).hp <= 0).sort((x, y) => pl(S, x).hp - pl(S, y).hp).forEach((i, n) => { pl(S, i).out = before.length - n; pl(S, i).hp = 0; });
   const L = alive8(S); if (L.length === 1) pl(S, L[0]).out = 1; if (!L.length) before.forEach((i) => 0); return R;
 }
-function nextRound(S, rnd = Math.random) { S.r++; if (!S.lock) S.shop = shop(S.lv, rnd, S.units); pairUp(S, rnd); S.P.forEach((p, i) => p && !p.out && turn(S, i, rnd)); }
+function nextRound(S, rnd = Math.random) { S.r++; if (!S.lock) S.shop = shop(S.lv, rnd, S.units); S.lock = false; /* ロックは 1 回戦ぶん（2026-12-06 ユーザー） */ pairUp(S, rnd); S.P.forEach((p, i) => p && !p.out && turn(S, i, rnd)); }
 if (typeof module !== "undefined") Object.assign(module.exports, { SK, skOf, roster, LEVELS, ptOf, turn, BR, KNOW, newRank, endRound, nextRound, botTurn, mirror, onBoard, pl, alive8 });

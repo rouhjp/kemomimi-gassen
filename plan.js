@@ -19,7 +19,6 @@ const usedT = () => Object.keys(TRAITS).filter((k) => DEFS.some((d) => d[2] === 
 function applyPlan(P) {
   for (const k in ORG.T) TRAITS[k] = { ...ORG.T[k] }; ORG.D.forEach((d, i) => { DEFS[i] = [...d]; CARDS[i].fur = ownFur(i); CARDS[i].r = ORG.C[i][1]; }); if (!P) return;
   P.G.forEach((g) => { const o = ORG.T[g.eff], v = (P.three ? EFF[g.eff].three : o.v).map((x) => g.eff === "はいたつ" ? Math.max(1, Math.round(x * g.pw)) : Math.min(g.eff === "きし" || g.eff === "たび" ? .75 : 9, +(x * g.pw).toFixed(3))); TRAITS[g.eff] = { nm: g.nm, at: P.three ? [2, 4, P.C.filter((c) => P.G[c[0]] === g).length === 5 ? 5 : 6] : o.at, v, t: v.map((x) => EFF[g.eff].f(x, g.nm)), col: P.own ? o.col : PAL[g.c][1] }; });
-  if (P.own && TRAITS.のんびり && ORG.T.のんびり.all) { const A = ORG.T.のんびり.all; TRAITS.のんびり.all = A; TRAITS.のんびり.t = TRAITS.のんびり.t.map((t, i) => A[i] ? `${t}、ほかの味方にも 体力の ${pc(A[i])} の盾` : t); }   // インドア 4 匹は 味方みんなに盾（logic.js nbAll）
   P.C.forEach(([g, role, skill, r], i) => { DEFS[i] = [role, role === ORG.D[i][0] ? ORG.D[i][1] : role === "F" ? 1 : 3, P.G[g].eff, skill]; CARDS[i].r = r; if (!P.own) CARDS[i].fur = P.G[g].c; });
 }
 const mkPlan = (n, o, G, who) => ({ n, ...o, G: G.map(([nm, c, eff]) => ({ nm, c, eff, pw: (o.pw || {})[eff] || 1 })), C: CARDS.map((c, i) => [who(i, c), ORG.D[i][0], ORG.D[i][3], ORG.C[i][1]]) });
