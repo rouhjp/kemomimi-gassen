@@ -10,7 +10,7 @@
 <meta property="og:title" content="けもみみ合戦">
 <meta property="og:description" content="けもみみを雇って並べて、あとは自動で戦うオートバトラー。8 人で戦って、最後の 1 人を目指そう。ブラウザで無料で遊べます。">
 <meta property="og:url" content="https://rouhjp.github.io/kemomimi-gassen/">
-<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxavsb3c">
+<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxawhcyt">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="けもみみ合戦。けもみみたちが並んでいる絵">
@@ -30,7 +30,7 @@
 </div>
 <dialog id="dlg"></dialog>
 <iframe id="dress" title="着せ替え" tabindex="-1" aria-hidden="true"></iframe>
-<script src="cards.js?v=1205p"></script><script src="img/list.js?v=156390d5"></script><script src="logic.js?v=1206g"></script><script src="rank.js?v=1206h"></script><script src="plan.js?v=1206b"></script><script src="sound.js?v=1205e"></script><script>
+<script src="cards.js?v=1205p"></script><script src="img/list.js?v=156390d5"></script><script src="logic.js?v=1206g"></script><script src="rank.js?v=1206i"></script><script src="plan.js?v=1206b"></script><script src="sound.js?v=1205e"></script><script>
 "use strict";
 const snd = (n, o) => SND.play(n, o);   // 効果音は sound.js
 const $ = (i) => document.getElementById(i), KEY = "mimimoke_chess8", INK = "#28201a", cv = $("c"), g = cv.getContext("2d"), wait = (ms) => new Promise((r) => setTimeout(r, ms)), QC = { N: "#b9b1a3", R: "#6ba3cf", SR: "#e2a93b", SSR: "#e07fa8" };   // QC = 値段ごとの、わくの色
@@ -130,7 +130,7 @@ function events(now) {
 function loop(now) { const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; if (B && B.over === null && !done && $("ti").hidden) { acc += dt * spd; while (acc > .05) { B.step(.05); acc -= .05; } events(now); left(); if (B.over !== null) { done = true; const b = B, f = () => { if (B !== b || S.end) return; if ($("ti").hidden) finish8(); else setTimeout(f, 300); }; setTimeout(f, 900); } } render(now); requestAnimationFrame(loop); }
 // ---- 画面の表示
 let seen = null; const hint = () => { const id = seen ? seen[0] : S.shop.find((x) => x !== null) ?? S.units[0]?.id ?? 0; info(id, seen ? seen[1] : 1); sel = null; };   // 説明は いつも出しておく（えらんでいないときは、さいごに見たキャラ）
-const purse = () => { $("purse").innerHTML = spec() ? `あなた<div>${S.out}<small style="font-size:18px">位</small></div>` : `どんぐり<div>${ic("acorn")}${S.gold}</div><small>つぎの回に +${income(S.gold, false)}<br>勝つと さらに +1</small>`; };
+const purse = () => { $("purse").innerHTML = spec() ? `あなた<div>${S.out}<small style="font-size:18px">位</small></div>` : `どんぐり<div>${ic("acorn")}${S.gold}</div><small>${S.due ? `つぎの回に +${S.due}<br>（進むと入る）` : `つぎの回に +${income(S.gold, false)}<br>勝つと さらに +1`}</small>`; };
 // 1 匹もいないときは、やとう分の どんぐりを残す（使いきると戦えなくなる）。それでも足りないとき（前の保存など）は、その分だけ ひろう
 const least = () => Math.min(...S.shop.filter((x) => x !== null).map(costOf)), none = () => !spec() && !S.units.length, canUp = () => { const c = UPCOST[S.lv]; return !!c && S.gold >= c && !(none() && S.gold - c < least()); }, canRe = () => S.gold >= 2 && !(none() && S.gold < 4);
 // そろうカードの うしろ: ゆっくり回る光 + またたく星 [左 %, 上 px, 大きさ px, おくれ 秒]
@@ -217,7 +217,7 @@ async function share(d = shareOf()) { if (navigator.share && matchMedia("(pointe
 // あそびかた: タブ 2 つ。1 = ユーザーが書いた 5 つの説明、2 = くわしいルール（数字はルールの定数から作る）
 let howTab = 0; const oddsTable = () => `<table class="otb"><tr><th>出せる数</th>${KEYS.map((k) => `<th>${coin(COST[k])}<small>${PLAY.filter((c) => c.r === k).length} 匹</small></th>`).join("")}</tr>${Object.keys(ODDS).map((lv) => `<tr><td>${lv} 匹</td>${ODDS[lv].map((v) => `<td>${v ? v + "%" : "—"}</td>`).join("")}</tr>`).join("")}</table>`;
 const rules = () => [
-  ["どんぐり", `<ul><li>毎回の戦いのあとに <b>+6</b>。勝つと さらに <b>+1</b></li><li><b>利子</b>: 戦いが終わったときに持っているどんぐり 10 こごとに <b>+1</b>（最大 +3。30 こ以上は同じ）</li><li>${ty("はいたつ")} がそろって勝つと、さらに +${TRAITS.はいたつ.v[0]}（${TRAITS.はいたつ.at[0]} 匹）/ +${TRAITS.はいたつ.v[1]}（${TRAITS.はいたつ.at[1]} 匹）</li></ul>`],
+  ["どんぐり", `<ul><li>毎回の戦いのあとに <b>+6</b>。勝つと さらに <b>+1</b>（もらえるのは 次の回戦に進んだとき）</li><li><b>利子</b>: 戦いが終わったときに持っているどんぐり 10 こごとに <b>+1</b>（最大 +3。30 こ以上は同じ）</li><li>${ty("はいたつ")} がそろって勝つと、さらに +${TRAITS.はいたつ.v[0]}（${TRAITS.はいたつ.at[0]} 匹）/ +${TRAITS.はいたつ.v[1]}（${TRAITS.はいたつ.at[1]} 匹）</li></ul>`],
   ["募集", `<ul><li>募集は 5 枠。「募集しなおす」（どんぐり 2）で入れかえられます</li><li>鍵のボタンで <b>ロック</b> すると、次の回戦も同じ募集のまま（ロックは 1 回戦ぶん。次の回戦に進むと外れます）</li><li>★★★ になったけもみみは、もう募集に出ません。あと少しで ★★★ のときも、足りない数より多くは出ません</li></ul><p>各枠は、下の割合で値段が決まり、その値段のけもみみの中から 1 匹が選ばれます。「出せる数」が多いほど、高いけもみみが出やすくなります。</p>${oddsTable()}`],
   ["★ の進化", `<ul><li>同じキャラが 3 匹そろうと ★★ に進化します</li><li>★★ が 2 匹そろうと ★★★ に進化します（はじめの ★ で数えると 6 匹）</li><li>強さ（体力・攻撃）は ★★ で ${STAR[2]} 倍、★★★ で ${STAR[3]} 倍</li></ul>`],
   ["出せる数と控え", `<ul><li>盤に出せる数は 3 匹から。どんぐりで 1 匹ずつ増やせます（最大 8 匹）</li><li>増やすのに使うどんぐり: ${Object.keys(UPCOST).map((lv) => `${lv}→${+lv + 1} 匹は <b>${UPCOST[lv]}</b> こ`).join("、")}</li><li>控えには ${BENCH} 匹まで置けます</li><li>森に帰すと、そのけもみみに使ったどんぐりが <b>全部</b> 戻ります</li></ul>`],

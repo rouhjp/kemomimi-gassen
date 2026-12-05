@@ -74,9 +74,9 @@ function newRank(rnd = Math.random, M = roster(1, rnd)) {   // M = ライバル 
 function endRound(S, B, rnd = Math.random, me = 0) {   // B = 画面で見た戦い（終わったもの）、me = その組の手前側の人（-1 なら全部ここで計算）。ほかの組はここで計算する。返り値 = 組ごとの結果
   const R = S.pairs.map(([a, b, g]) => { let q = a === me ? B : null; if (!q) { q = new Battle(onBoard(pl(S, a)).map((u) => ({ ...u })), mirror(onBoard(pl(S, b))), rnd); while (q.over === null && q.t < 120) q.step(); } const w = q.over === 0 ? 0 : 1, d = damage(S.r, q.alive(w).length); return { a, b, g, w, d, bonus: [tv(q.T[0], "はいたつ"), tv(q.T[1], "はいたつ")] }; });
   const before = alive8(S);
-  for (const { a, b, g, w, d, bonus } of R) [a, b].forEach((i, s) => { if (s && g) return; const p = pl(S, i), win = w === s; p.log.push(win); if (win && i === 0) S.won++; if (!win) p.hp -= d; p.gain = income(p.gold, win) + (win ? bonus[s] : 0); p.gold += p.gain; S.last[i] = s ? a : b; });
+  for (const { a, b, g, w, d, bonus } of R) [a, b].forEach((i, s) => { if (s && g) return; const p = pl(S, i), win = w === s; p.log.push(win); if (win && i === 0) S.won++; if (!win) p.hp -= d; p.gain = p.due = income(p.gold, win) + (win ? bonus[s] : 0); S.last[i] = s ? a : b; });
   before.filter((i) => pl(S, i).hp <= 0).sort((x, y) => pl(S, x).hp - pl(S, y).hp).forEach((i, n) => { pl(S, i).out = before.length - n; pl(S, i).hp = 0; });
   const L = alive8(S); if (L.length === 1) pl(S, L[0]).out = 1; if (!L.length) before.forEach((i) => 0); return R;
 }
-function nextRound(S, rnd = Math.random) { S.r++; if (!S.lock) S.shop = shop(S.lv, rnd, S.units); S.lock = false; /* ロックは 1 回戦ぶん（2026-12-06 ユーザー） */ pairUp(S, rnd); S.P.forEach((p, i) => p && !p.out && turn(S, i, rnd)); }
+function nextRound(S, rnd = Math.random) { [0, 1, 2, 3, 4, 5, 6, 7].forEach((i) => { const p = pl(S, i); if (p && p.due) { p.gold += p.due; p.due = 0; } }); /* 戦いのどんぐりは 次の回戦に進むときに入る（ロックした募集を 先に買えないように、2026-12-06 ユーザー） */ S.r++; if (!S.lock) S.shop = shop(S.lv, rnd, S.units); S.lock = false; /* ロックは 1 回戦ぶん（2026-12-06 ユーザー） */ pairUp(S, rnd); S.P.forEach((p, i) => p && !p.out && turn(S, i, rnd)); }
 if (typeof module !== "undefined") Object.assign(module.exports, { SK, skOf, roster, LEVELS, ptOf, turn, BR, KNOW, newRank, endRound, nextRound, botTurn, mirror, onBoard, pl, alive8 });
