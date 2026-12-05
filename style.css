@@ -147,3 +147,8 @@ iframe{position:absolute;left:-3000px;width:900px;height:700px;visibility:hidden
 #cut:not([hidden]){position:absolute;left:0;right:0;top:44%;z-index:3;pointer-events:none;display:grid;justify-items:center;gap:4px;padding:14px 10px 16px;background:#fffdf8f2;border-radius:18px;animation:cut 1.7s both}#cut b{font-size:clamp(46px,7vw,76px);line-height:1.05;letter-spacing:.04em}#cut b small{font-size:.62em}#cut span{display:flex;align-items:center;gap:7px;font-weight:700;font-size:17px}#cut .av{width:38px;height:38px}
 @keyframes cut{0%{opacity:0;transform:translate(-50px,-50%)}14%,82%{opacity:1;transform:translate(0,-50%)}100%{opacity:0;transform:translate(50px,-50%)}}
 @media(max-width:400px){#tb{gap:6px}#tb button:not(.main){padding:8px 7px;font-size:13px;letter-spacing:0}#tb .snd,#tb .sha{width:38px;height:38px}#tb .ic{width:18px;height:18px}}
+/* ライバル 7 人（「顔ぶれをかえる」を外した）: 4 + 3 のときは下の段を真ん中に */
+@media(min-width:561px){#rv{grid-template-columns:repeat(8,52px)}#rv .rv{grid-column:span 2}#rv .rv:nth-child(5){grid-column:2/span 2}}
+@media(min-width:981px){#rv{grid-template-columns:repeat(7,minmax(0,112px))}#rv .rv,#rv .rv:nth-child(5){grid-column:auto}}
+@media(max-width:900px),(max-height:500px){#rv{grid-template-columns:repeat(8,minmax(0,1fr))}#rv .rv{grid-column:span 2}#rv .rv:nth-child(5){grid-column:2/span 2}}
+@media(max-height:500px){#rv{grid-template-columns:repeat(7,minmax(0,1fr))}#rv .rv,#rv .rv:nth-child(5){grid-column:auto}}
