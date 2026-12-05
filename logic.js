@@ -1,6 +1,6 @@
 // けもみみ合戦のルールと戦いの計算（画面なし。node でも動く）。キャラは ../gacha/cards.js の番号と同じ
 "use strict";
-const VER = ["0.91", "2026-12-05"];   // つよさの調整の版 [番号, 日付]。キャラ・タイプ・わざ・どんぐり・ライバルの強さを変えたら上げる（見た目だけなら上げない）。開始画面に出る
+const VER = ["0.92", "2026-12-06"];   // つよさの調整の版 [番号, 日付]。キャラ・タイプ・わざ・どんぐり・ライバルの強さを変えたら上げる（見た目だけなら上げない）。開始画面に出る
 const COLS = 7, ROWS = 8, BENCH = 8, LAST = 12, COST = { N: 1, R: 2, SR: 3, SSR: 5 };
 // PLAY（出るキャラ 36 匹）は ../gacha/cards.js
 // [役（F 前 / G 遠く / S 助ける）, とどくマス, なかま, わざ]
@@ -53,7 +53,8 @@ class Battle {
 }
 // ---- 買い物とレベル
 const ODDS = { 3: [75, 25, 0, 0], 4: [55, 33, 12, 0], 5: [42, 36, 20, 2], 6: [30, 36, 28, 6], 7: [20, 33, 35, 12], 8: [14, 26, 38, 22] }, UPCOST = { 3: 5, 4: 8, 5: 12, 6: 18, 7: 26 }, KEYS = ["N", "R", "SR", "SSR"];
-function shop(lv, rnd = Math.random) { return Array.from({ length: 5 }, () => { let t = rnd() * 100, i = 0; while (i < 3 && (t -= ODDS[lv][i]) >= 0) i++; const p = PLAY.filter((c) => c.r === KEYS[i]); return p[rnd() * p.length | 0].id; }); }
+// own = 持っているけもみみ。★3 より上はないので、★3 までに足りない数（★1 で 6 匹ぶん − 持っている分）より多くは募集に出さない。★3 がいる子は出ない（2026-12-06、ユーザー）
+function shop(lv, rnd = Math.random, own = []) { const n = {}; for (const u of own) n[u.id] = u.star >= 3 ? 99 : (n[u.id] || 0) + COPY[u.star]; return Array.from({ length: 5 }, () => { let t = rnd() * 100, i = 0; while (i < 3 && (t -= ODDS[lv][i]) >= 0) i++; const all = PLAY.filter((c) => c.r === KEYS[i]), ok = all.filter((c) => (n[c.id] || 0) < COPY[3]), p = ok.length ? ok : all, id = p[rnd() * p.length | 0].id; n[id] = (n[id] || 0) + 1; return id; }); }
 // ★1 が 3 匹で ★2、★2 が 2 匹で ★3（2026-12-05。前は 3 匹で、自動プレイでは 1 回も出なかった）。COPY = ★1 何匹ぶんか（森に帰すと もどる数）
 const NEED = [0, 3, 2], COPY = [0, 1, 3, 6];
 function merge(units) {

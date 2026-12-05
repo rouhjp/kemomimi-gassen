@@ -9,7 +9,7 @@ function botTurn(p, rnd = Math.random) {   // 買い物 → 並べる
   const own = p.units, cnt = (id) => own.filter((u) => u.id === id).length, like = (id) => DEFS[id][2] === p.k || DEFS[id][2] === p.k2, want = (id) => cnt(id) * 3 + (like(id) ? 2 : 0) + costOf(id) * .6;
   for (let k = 0; k < (SK[skOf(p)].roll || p.roll); k++) {
     if (UPCOST[p.lv] && p.gold >= UPCOST[p.lv] + 4) { p.gold -= UPCOST[p.lv]; p.lv++; }
-    for (const id of shop(p.lv, rnd).sort((a, b) => want(b) - want(a))) if (p.gold >= costOf(id) && own.length < p.lv + 7 && (own.length < p.lv || cnt(id) || like(id) || costOf(id) >= 3)) { p.gold -= costOf(id); own.push({ id, star: 1, x: -1, y: -1 }); merge(own); }
+    for (const id of shop(p.lv, rnd, own).sort((a, b) => want(b) - want(a))) if (p.gold >= costOf(id) && own.length < p.lv + 7 && (own.length < p.lv || cnt(id) || like(id) || costOf(id) >= 3)) { p.gold -= costOf(id); own.push({ id, star: 1, x: -1, y: -1 }); merge(own); }
     if (p.gold < 6) break; p.gold -= 2;
   }
   const pw = (u) => { const s = stats(u.id, u.star); return Math.sqrt(s.hp * s.atk) * (like(u.id) ? 1.2 : 1); }; const er = new Map(own.map((u) => [u, pw(u) * (skOf(p) === 1 ? .4 + rnd() * .6 : 1)])); own.sort((a, b) => er.get(b) - er.get(a));   // みならいは、出す人をうっかりまちがえる
@@ -50,7 +50,7 @@ function smartTurn(p, r, foes, rnd = Math.random) {
   const trim = () => { while (own.length > bench()) { const T = bestTeam(own, p.lv), q = own.filter((u) => !T.includes(u)).sort((a, b) => worth(a) + n1(a.id) * .8 - worth(b) - n1(b.id) * .8)[0]; if (!q) break; own.splice(own.indexOf(q), 1); p.gold += costOf(q.id) * COPY[q.star]; } };
   for (let k = 0; k < Q.roll; k++) {
     let up = UPCOST[p.lv]; if (up && p.gold >= up && own.length > 1) { const d = rate(bestTeam(own, p.lv + 1)) - val(); if (p.gold - up >= Math.min(keep(), Q.upkeep) && d > Q.up) { p.gold -= up; p.lv++; } }
-    const S0 = shop(p.lv, rnd); for (;;) { const b = val(), c = S0.map((id, i) => [i, id === null || costOf(id) > p.gold ? -1 : gain(id, b) / costOf(id) ** Q.div]).sort((x, y) => y[1] - x[1])[0]; if (c[1] < Q.thr) break; const id = S0[c[0]]; if (p.gold - costOf(id) < keep() && c[1] < Q.thr * 2.2) break; p.gold -= costOf(id); S0[c[0]] = null; own.push({ id, star: 1, x: -1, y: -1 }); merge(own); trim(); }
+    const S0 = shop(p.lv, rnd, own); for (;;) { const b = val(), c = S0.map((id, i) => [i, id === null || costOf(id) > p.gold ? -1 : gain(id, b) / costOf(id) ** Q.div]).sort((x, y) => y[1] - x[1])[0]; if (c[1] < Q.thr) break; const id = S0[c[0]]; if (p.gold - costOf(id) < keep() && c[1] < Q.thr * 2.2) break; p.gold -= costOf(id); S0[c[0]] = null; own.push({ id, star: 1, x: -1, y: -1 }); merge(own); trim(); }
     if (p.gold - 2 < keep() + 1 || (p.lv < Q.rl - (p.early ? 1 : 0) && p.hp > Q.safe)) break; p.gold -= 2;
   }
   const T = bestTeam(own, p.lv), L = plan(T, shuffle([...foes], rnd).slice(0, Q.foes), Q.tries, rnd); let b = 0; own.forEach((u) => { const i = T.indexOf(u); if (i >= 0) [u.x, u.y] = L[i]; else { u.x = b++; u.y = -1; } });
@@ -78,5 +78,5 @@ function endRound(S, B, rnd = Math.random, me = 0) {   // B = 画面で見た戦
   before.filter((i) => pl(S, i).hp <= 0).sort((x, y) => pl(S, x).hp - pl(S, y).hp).forEach((i, n) => { pl(S, i).out = before.length - n; pl(S, i).hp = 0; });
   const L = alive8(S); if (L.length === 1) pl(S, L[0]).out = 1; if (!L.length) before.forEach((i) => 0); return R;
 }
-function nextRound(S, rnd = Math.random) { S.r++; S.shop = shop(S.lv, rnd); pairUp(S, rnd); S.P.forEach((p, i) => p && !p.out && turn(S, i, rnd)); }
+function nextRound(S, rnd = Math.random) { S.r++; if (!S.lock) S.shop = shop(S.lv, rnd, S.units); pairUp(S, rnd); S.P.forEach((p, i) => p && !p.out && turn(S, i, rnd)); }
 if (typeof module !== "undefined") Object.assign(module.exports, { SK, skOf, roster, LEVELS, ptOf, turn, BR, KNOW, newRank, endRound, nextRound, botTurn, mirror, onBoard, pl, alive8 });
