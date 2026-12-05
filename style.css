@@ -104,7 +104,7 @@ body.ti #app{visibility:hidden}.card{background:var(--paper);border-radius:18px}
 /* 読みこみ中は、題名と進みぐあいだけ */
 #ld{display:none}body.load #ti>:not(h1,#ld){display:none}body.load #ld{display:grid;justify-items:center;gap:8px;font-size:17px}#ld span{width:min(320px,70vw);height:16px;border-radius:99px;background:var(--paper);padding:3px}#ld i{display:block;height:100%;width:0;min-width:10px;border-radius:99px;background:var(--go);transition:width .2s}#ld small{font-size:13px}
 #tb{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;position:relative;z-index:1}#tb .main{font-size:22px;padding:12px 46px}#ti h1{position:relative}#ver{position:absolute;left:calc(100% + 8px);bottom:.3em;font-size:12px;line-height:1;font-weight:500;letter-spacing:0;white-space:nowrap;color:#5c6b49;-webkit-text-stroke:0}#dev{font-size:12px;color:#5c6b49;position:relative;z-index:1}#dev a{color:inherit;text-underline-offset:3px;padding:6px 2px}#dev a:hover{color:var(--ink)}
-.snd .ic{display:block;width:20px;height:20px;margin:auto}#ti .snd{flex:none;width:44px;height:44px;padding:0;border-radius:99px}#top nav .snd{padding:5px 9px}
+.snd .ic,.sha .ic{display:block;width:20px;height:20px;margin:auto}#ti .snd,#ti .sha{flex:none;width:44px;height:44px;padding:0;border-radius:99px}#top nav .snd{padding:5px 9px}
 .cast{position:fixed;bottom:2vh;display:flex;pointer-events:none}.cast img{width:min(11.5vw,210px);margin:0 -1.7vw}.cast.l{left:2vw}.cast.r{right:2vw}@media(max-width:1180px),(max-height:700px){.cast{display:none}}
 iframe{position:absolute;left:-3000px;width:900px;height:700px;visibility:hidden}
 
@@ -146,4 +146,4 @@ iframe{position:absolute;left:-3000px;width:900px;height:700px;visibility:hidden
 /* 回戦のはじめのカットイン */
 #cut:not([hidden]){position:absolute;left:0;right:0;top:44%;z-index:3;pointer-events:none;display:grid;justify-items:center;gap:4px;padding:14px 10px 16px;background:#fffdf8f2;border-radius:18px;animation:cut 1.7s both}#cut b{font-size:clamp(46px,7vw,76px);line-height:1.05;letter-spacing:.04em}#cut b small{font-size:.62em}#cut span{display:flex;align-items:center;gap:7px;font-weight:700;font-size:17px}#cut .av{width:38px;height:38px}
 @keyframes cut{0%{opacity:0;transform:translate(-50px,-50%)}14%,82%{opacity:1;transform:translate(0,-50%)}100%{opacity:0;transform:translate(50px,-50%)}}
-@media(max-width:400px){#tb{gap:8px}#tb button:not(.main){padding:8px 9px}#tb .snd{width:40px;height:40px}}
+@media(max-width:400px){#tb{gap:6px}#tb button:not(.main){padding:8px 7px;font-size:13px;letter-spacing:0}#tb .snd,#tb .sha{width:38px;height:38px}#tb .ic{width:18px;height:18px}}

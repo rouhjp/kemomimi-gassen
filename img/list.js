@@ -7,7 +7,7 @@ const PICS = {"0":["knighthelm+mantle+swordbelt+swordshield,1,chest,stand,0,0,0"
 "5":["ironhelm+sword+swordbelt,2,chest,stand,0,0,0","da2b2181"],
 "6":["nethelmet+svd,4,chest,stand,0,0,0","a29a3cc2"],
 "7":["airmail+mailbag+postcap,3,chest,stand,0.6,0,0","8f824907"],
-"8":["apron+chefhat+pan,1,chest,stand,0.35,0.6,0","e6d34082"],
+"8":["apron+chefhat+pan,1,chest,stand,0.35,0.6,0","6ec7d2a5"],
 "9":["campfire+cup+scarf,3,chest,sit,0,0,1","4798ff11"],
 "10":["armyhelmet+nvg+radio+smg,2,chest,stand,0,0,0","0ed9b675"],
 "11":["bandolier+shotgun,0,chest,stand,-0.6,0,0","8abd7a53"],
