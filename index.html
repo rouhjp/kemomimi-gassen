@@ -10,7 +10,7 @@
 <meta property="og:title" content="けもみみ合戦">
 <meta property="og:description" content="けもみみを雇って並べて、あとは自動で戦うオートバトラー。8 人で戦って、最後の 1 人を目指そう。ブラウザで無料で遊べます。">
 <meta property="og:url" content="https://rouhjp.github.io/kemomimi-gassen/">
-<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxawhcyt">
+<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxax2jr9">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="けもみみ合戦。けもみみたちが並んでいる絵">
@@ -276,9 +276,9 @@ function achShow() { if (achT || !achQ.length) return; const k = achQ.shift(), a
 const achBattle = (T) => achCheck((A) => { S.ac = S.ac || []; T.forEach((u) => { if (!A.u.includes(u.id)) { A.u.push(u.id); A.dirty = 1; } if (!S.ac.includes(u.id)) { S.ac.push(u.id); A.c[u.id] = (A.c[u.id] || 0) + 1; A.dirty = 1; } }); traits(T).forEach((t) => { const q = GA.find((x) => x[0] === t.k); if (q && t.n >= q[1]) grant(A, "g_" + t.k); }); });
 const hsHead = (t) => `<header><h1>合戦履歴</h1><nav class="tabs"><button data-h="0" aria-pressed="${!t}">履歴</button><button data-h="1" aria-pressed="${!!t}">実績</button></nav><button class="main">とじる</button></header>`, hsTabs = () => $("dlg").querySelectorAll("[data-h]").forEach((b) => (b.onclick = () => history8(+b.dataset.h)));
 function achPage() {
-  const A = achGet(), got = ACH.filter((a) => A.d[a[0]]).length, dd = (t) => { const d = new Date(t); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; }, left = PLAY.filter((c) => !A.u.includes(c.id));
+  const A = achGet(), got = ACH.filter((a) => A.d[a[0]]).length, left = PLAY.filter((c) => !A.u.includes(c.id));
   const use = PLAY.map((c) => [c.id, A.c[c.id] || 0]).sort((a, b) => b[1] - a[1] || costOf(b[0]) - costOf(a[0]) || a[0] - b[0]), badge = ([n, t], ok) => `<span class="aci">${n ? ic(n) : ""}${t ? `<i>${t}</i>` : ""}</span>`;
-  pop("hs", `${hsHead(1)}<div class="hl" tabindex="0"><p class="acn">${got} / ${ACH.length} 達成</p><div class="acl">${ACH.map(([k, nm, d, b]) => `<div class="ac${A.d[k] ? " ok" : ""}">${k.startsWith("g_") ? ti(k.slice(2)) : badge(b)}<span><b>${nm}</b><small>${d}</small>${A.d[k] ? `<small class="dt">${dd(A.d[k])} 達成</small>` : k === "all" ? `<small class="dt">あと ${left.length} 匹（${PLAY.length - left.length} / ${PLAY.length}）</small>` : ""}</span></div>`).join("")}</div>
+  pop("hs", `${hsHead(1)}<div class="hl" tabindex="0"><p class="acn">${got} / ${ACH.length} 達成</p><div class="acl">${ACH.map(([k, nm, d, b]) => `<div class="ac${A.d[k] ? " ok" : ""}">${k.startsWith("g_") ? ti(k.slice(2)) : badge(b)}<span><b>${nm}</b><small>${d}</small>${A.d[k] ? `<small class="dt">達成</small>` : k === "all" ? `<small class="dt">あと ${left.length} 匹（${PLAY.length - left.length} / ${PLAY.length}）</small>` : ""}</span></div>`).join("")}</div>
   <h3 class="uh">けもみみを使った回数<small>どこかの回戦で 盤に出して戦った試合の数（1 試合 1 回）</small></h3><div class="ul">${use.map(([id, c]) => `<span class="fv${c ? "" : " zero"}">${face([id, 1])}<small>${c > 999 ? "999+" : c} 回</small></span>`).join("")}</div></div>`);
   hsTabs();
 }
