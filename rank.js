@@ -18,7 +18,7 @@ function botTurn(p, rnd = Math.random) {   // 買い物 → 並べる
   const n = {}, side = p.side ? [3, 4, 2, 5, 1, 6, 0] : [3, 2, 4, 1, 5, 0, 6]; team.forEach((u) => { const y = { F: 4, S: 6, G: 7 }[DEFS[u.id][0]]; u.x = side[(n[y] = (n[y] || 0) + 1) - 1]; u.y = y; }); let b = 0; own.forEach((u) => { if (u.y < 0) u.x = b++; });
 }
 // ---- つよいライバル。KNOW = 本当の強さ（learn.js で測った数字。キャラやわざの強さを変えたら測り直す）
-const KNOW = { id: [3.34, 2.92, 1.79, 3.37, 3.83, 2.12, 2.08, 1.86, 2.06, 1.13, 1.89, 1.72, 2.08, 1.85, 1.48, 1.48, 1.48, 1.41, 2.01, 1.43, 0.93, 1.77, 0.69, 1.55, 1.25, 0.66, 1.12, 0.99, 0.99, 0.97, 0.61, 1.03, 1.14, 1.41, 1.08, 1.16, 1.03], s2: [1.13, 1.4, 1.77, 2.38], s3: [3.3, 3.77, 4.73, 5.82], tr: { めぐみ: [1.67, 4.06], きし: [1.32, 2.71], ぐんたい: [0.86, 2.9], のんびり: [0.67, 2.16], はたらく: [0.72, 2.6], たび: [0.63, 2.25], はいたつ: [-0.13, -0.41], しぜん: [0.79, 1.34], ごはん: [0.94, 2.11] } };   // 7 パークで測った数字。しぜん・ごはん だけは前の 8 パークのとき（試し用）
+const KNOW = { id: [3.35, 2.95, 1.71, 3.5, 3.88, 2.13, 2.21, 1.77, 2.13, 1.2, 1.85, 1.65, 2.13, 1.85, 1.55, 1.51, 1.52, 1.34, 1.95, 1.53, 0.86, 1.76, 0.7, 1.62, 1.36, 0.64, 1, 0.92, 0.92, 0.98, 0.53, 0.93, 1.23, 1.35, 1.01, 1.18, 1.07], s2: [1.19, 1.41, 1.77, 2.4], s3: [3.27, 3.82, 4.89, 5.76], tr: { めぐみ: [1.74, 4.01], きし: [1.28, 2.87], ぐんたい: [0.91, 2.86], のんびり: [0.53, 2.12], はたらく: [0.5, 2.41], たび: [0.6, 2.26], はいたつ: [-0.21, -0.43], しぜん: [0.79, 1.34], ごはん: [0.94, 2.11] } };   // 7 パークで測った数字。しぜん・ごはん だけは前の 8 パークのとき（試し用）
 const TIER = { 1: 0, 2: 1, 3: 2, 5: 3 }, worth = (u) => KNOW.id[u.id] + (u.star > 1 ? KNOW[u.star === 2 ? "s2" : "s3"][TIER[costOf(u.id)]] : 0);
 let CASH = 0;   // 勝つともらえる どんぐり 1 こ を、戦いの強さ いくつ分とみるか（smartTurn が決める）
 function rate(T) { const n = {}; let v = 0; for (const u of T) { v += worth(u); const k = DEFS[u.id][2]; n[k] = (n[k] || 0) + 1; } for (const k in n) { const l = TRAITS[k].at.filter((a) => n[k] >= a).length; if (l) v += KNOW.tr[k][Math.min(l, 2) - 1] * (l > 2 ? 1.6 : 1) + (k === "はいたつ" ? CASH * TRAITS[k].v[l - 1] : 0); } return v; }
@@ -64,6 +64,7 @@ function pairUp(S, rnd = Math.random) {   // 対戦の組み合わせ。前と�
 }
 const damage = (r, n) => 1 + (r / 3 | 0) + n;
 const LEVELS = [["やさしい", [1, 1, 1, 2, 2, 2, 3]], ["ふつう", [1, 1, 2, 2, 3, 3, 4]], ["むずかしい", [3, 3, 3, 4, 4, 4, 4]]];   // [名前, 7 人の強さ]。強さはまちまちに（2026-12-04）。全員つよい は「絶対勝てない」ので無し
+const ptOf = (L) => L.reduce((a, k) => a + k - 1, 0), PTMAX = 21;   // 難易度の点数（ユーザーの案）: みならい 0・ふつう 1・じょうず 2・つよい 3 の合計。やさしい 5・ふつう 9・むずかしい 18
 const roster = (level, rnd = Math.random, K = shuffle(Object.keys(RIVALS), rnd).slice(0, 7)) => { const L = shuffle([...LEVELS[level][1]], rnd); return K.map((k, i) => ({ k, sk: L[i] })); };
 const likeK = (k) => (DEFS.some((d) => d[2] === k) ? k : /ごはん|しぜん/.test(k) && DEFS.some((d) => d[2] === "めぐみ") ? "めぐみ" : null);   // ライバルの好きな なかま（まとめたパークなら、まとめた先）
 function newRank(rnd = Math.random, M = roster(1, rnd)) {   // M = ライバル 7 人 [{ k 好きな なかま, sk 強さ }]
@@ -78,4 +79,4 @@ function endRound(S, B, rnd = Math.random, me = 0) {   // B = 画面で見た戦
   const L = alive8(S); if (L.length === 1) pl(S, L[0]).out = 1; if (!L.length) before.forEach((i) => 0); return R;
 }
 function nextRound(S, rnd = Math.random) { S.r++; S.shop = shop(S.lv, rnd); pairUp(S, rnd); S.P.forEach((p, i) => p && !p.out && turn(S, i, rnd)); }
-if (typeof module !== "undefined") Object.assign(module.exports, { SK, skOf, roster, LEVELS, turn, BR, KNOW, newRank, endRound, nextRound, botTurn, mirror, onBoard, pl, alive8 });
+if (typeof module !== "undefined") Object.assign(module.exports, { SK, skOf, roster, LEVELS, ptOf, turn, BR, KNOW, newRank, endRound, nextRound, botTurn, mirror, onBoard, pl, alive8 });

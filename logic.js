@@ -1,6 +1,6 @@
 // けもみみ合戦のルールと戦いの計算（画面なし。node でも動く）。キャラは ../gacha/cards.js の番号と同じ
 "use strict";
-const VER = ["0.9", "2026-12-05"];   // つよさの調整の版 [番号, 日付]。キャラ・タイプ・わざ・どんぐり・ライバルの強さを変えたら上げる（見た目だけなら上げない）。開始画面に出る
+const VER = ["0.91", "2026-12-05"];   // つよさの調整の版 [番号, 日付]。キャラ・タイプ・わざ・どんぐり・ライバルの強さを変えたら上げる（見た目だけなら上げない）。開始画面に出る
 const COLS = 7, ROWS = 8, BENCH = 8, LAST = 12, COST = { N: 1, R: 2, SR: 3, SSR: 5 };
 // PLAY（出るキャラ 36 匹）は ../gacha/cards.js
 // [役（F 前 / G 遠く / S 助ける）, とどくマス, なかま, わざ]
@@ -32,7 +32,7 @@ class Battle {
     ({ shield: () => pal.filter((p) => this.dist(p, u) <= 1).forEach((p) => (p.sh += A * 2.4 + p.max * .06)), rally: () => pal.filter((p) => this.dist(p, u) <= 2).forEach((p) => (p.buff = 4)), healall: () => pal.forEach((p) => this.heal(p, A * 2.3)), heal: () => this.heal(weak, A * 4.6), nap: () => foe.filter((p) => this.dist(p, u) <= 2).forEach((p) => { p.stun = Math.max(p.stun, 1.8); this.hit(u, p, A * .7, 1); }),
       bash: () => { t.stun = Math.max(t.stun, 1.1); this.hit(u, t, A * 2.3, 1); }, snipe: () => this.hit(u, far, A * 3, 1), boom: () => foe.filter((p) => this.dist(p, t) <= 1).forEach((p) => this.hit(u, p, A * 1.75, 1)), sleep: () => { far.stun = Math.max(far.stun, 2.4); this.hit(u, far, A * 1.2, 1); },
       hook: () => { const c = this.near(u); if (c) this.jump(far, c[0], c[1]); far.stun = Math.max(far.stun, 1.1); this.hit(u, far, A * 1.5, 1); }, dash: () => { const c = this.near(far); if (c) this.jump(u, c[0], c[1]); this.hit(u, far, A * 2.6, 1); },
-      party: () => { pal.forEach((p) => (p.buff = Math.max(p.buff, 3))); foe.filter((p) => this.dist(p, u) <= 2).forEach((p) => (p.stun = Math.max(p.stun, .8))); }, dive: () => { u.dive = 2; this.heal(u, u.max * .15); } })[u.skill]();
+      party: () => { pal.forEach((p) => (p.buff = Math.max(p.buff, 3))); foe.filter((p) => this.dist(p, u) <= 2).forEach((p) => (p.stun = Math.max(p.stun, .8))); }, dive: () => { u.dive = 2; this.heal(u, u.max * .1); } })[u.skill]();
   }
   walk(u, t) {   // とどく位置までの近道を探して 1 マス進む
     const occ = new Set(this.alive().map(cells)), from = new Map([[cells(u), null]]), q = [[u.x, u.y]]; let best = null, bd = this.dist(u, t) * 10 + Math.abs(u.x - t.x) + Math.abs(u.y - t.y);
