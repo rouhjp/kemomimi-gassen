@@ -152,3 +152,4 @@ iframe{position:absolute;left:-3000px;width:900px;height:700px;visibility:hidden
 @media(min-width:981px){#rv{grid-template-columns:repeat(7,minmax(0,112px))}#rv .rv,#rv .rv:nth-child(5){grid-column:auto}}
 @media(max-width:900px),(max-height:500px){#rv{grid-template-columns:repeat(8,minmax(0,1fr))}#rv .rv{grid-column:span 2}#rv .rv:nth-child(5){grid-column:2/span 2}}
 @media(max-height:500px){#rv{grid-template-columns:repeat(7,minmax(0,1fr))}#rv .rv,#rv .rv:nth-child(5){grid-column:auto}}
+.ms .gp{display:flex;flex-wrap:wrap;gap:5px}.ms:has(.gp){gap:5px 12px}
