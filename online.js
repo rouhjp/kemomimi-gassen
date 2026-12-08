@@ -19,12 +19,14 @@ let room = null, act = {};
 //  - まとめるのは 合戦中でないときだけ（合戦中の部屋は そのまま。終わって部屋に戻ったときに まとまる）
 //  - 部屋の画面で ホストが抜けたら、残った人が それぞれホストに戻って、また先に開いた人に まとまる
 const lt = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]), hi = () => act.hello.send({ v: NETV, ver: VER[0], name: NET.myName }, { target: NET.hostPeer });
+// 届いたものは 中身を消毒してから使う（HTML に使う < > & " ' ` を取る。名前は 20 文字まで。__proto__ などは捨てる）: 改造したページから送られても、ページの中で スクリプトが動かないように
+const clean = (d, k = "", n = 0) => n > 12 ? null : typeof d === "string" ? (k === "name" || k === "nm" ? d.slice(0, 20) : d.slice(0, 400)).replace(/[<>&"'`]/g, "") : typeof d === "number" || typeof d === "boolean" || d === null ? d : Array.isArray(d) ? d.slice(0, 5000).map((x) => clean(x, "", n + 1)) : typeof d === "object" ? Object.fromEntries(Object.entries(d).filter(([q]) => !/^(__proto__|constructor|prototype)$/.test(q)).map(([q, v]) => [clean(q, "", n + 1), clean(v, q, n + 1)])) : null;
 function beHost() { NET.lost = false; NET.host = true; NET.seat = 0; NET.hostPeer = null; NET.hs = null; NET.peers = {}; }
 async function netJoin(name) {
-  const { joinRoom } = await import("https://esm.run/trystero@0.27.0");
+  const { joinRoom } = await import("./trystero.js?v=0270");
   room = joinRoom({ appId: APPID, password: name, maxUsers: 8, identity: "none" }, name); NET.room = name; NET.me = (await room.getSelf()).peerId; NET.since = Date.now(); beHost();
   for (const k of ["hello", "nope", "lobby", "world", "board", "fight", "done", "dc", "here", "note"]) act[k] = room.makeAction(k);
-  const on = (k, f) => act[k].onMessage((d, c) => f(d, c.peerId)), fromHost = (f) => (d, pid) => pid === NET.hostPeer && !NET.lost && f(d), H = (f) => (d, pid) => NET.host && f(d, pid);
+  const on = (k, f) => act[k].onMessage((d, c) => f(clean(d), c.peerId)), fromHost = (f) => (d, pid) => pid === NET.hostPeer && !NET.lost && f(d), H = (f) => (d, pid) => NET.host && f(d, pid);
   room.onError((e) => { if (e.code === "room-full") lobbyMsg("この部屋は いっぱいです（8 人まで）"); });
   room.onPeerJoin(() => { if (NET.host) lobbyOut(); });   // 来た人に 部屋のようすを見せる（ホストどうしも ここで出会う）
   room.onPeerLeave(({ peerId }) => NET.host ? hostLeft(peerId) : peerId === NET.hostPeer && hostGone());

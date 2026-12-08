@@ -10,7 +10,7 @@
 <meta property="og:title" content="けもみみ合戦">
 <meta property="og:description" content="けもみみを雇って並べて、あとは自動で戦うオートバトラー。8 人で戦って、最後の 1 人を目指そう。ブラウザで無料で遊べます。">
 <meta property="og:url" content="https://rouhjp.github.io/kemomimi-gassen/">
-<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxeoj66j">
+<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxf5vekb">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="けもみみ合戦。けもみみたちが並んでいる絵">
@@ -38,7 +38,7 @@ const SET = "mimimoke_chess8_set", tag = (k) => `<em class="tag k${k}">${SK[k].n
 const fresh = () => newRank(Math.random, M); let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch {} if (!S || !S.units || !S.P || S.out === 1 || (S.out && alive8(S).length < 2)) S = fresh(); S.P.forEach((p) => p && (p.name = Object.values(RIVALS).find((r) => r[0] === p.id)?.[1] || p.name));   // 前の保存にも、今の名前を使う
 if (S.end) { delete S.end; toNext(); }   // 結果が出たあと「つぎへ」を押さずに閉じた → 次の回戦から
 let look = null; const spec = () => S.out > 1, vp = () => S.pairs[S.watch || 0], spy = () => !spec() && look !== null && look !== S.next;   // spec = 脱落して観戦中、vp = 見ている組 [手前, 奥, かげか]、look = 偵察中の相手の番号
-const cur = () => mirror(onBoard(pl(S, spec() ? vp()[1] : S.next))), shown = () => mirror(onBoard(pl(S, spec() ? vp()[1] : look ?? S.next))), nameOf = (i) => (i ? S.P[i].name : "あなた");
+const cur = () => mirror(onBoard(pl(S, spec() ? vp()[1] : S.next))), shown = () => mirror(onBoard(pl(S, spec() ? vp()[1] : look ?? S.next))), nameOf = (i) => (i ? esc8(S.P[i].name) : "あなた");
 let bars = [], B = null, spd = 2, drag = null, sel = null, fx = [], acc = 0, last = 0, busy = false, done = false;
 const save = () => window.NET?.on || localStorage.setItem(KEY, JSON.stringify(S)), board = () => spec() ? onBoard(pl(S, vp()[0])) : S.units.filter((u) => u.y >= 4), bench = () => spec() ? [] : S.units.filter((u) => u.y < 0);
 // ---- 小さな部品
@@ -245,7 +245,7 @@ function toNext() { nextRound(S); if (S.out) { const h = S.pairs.map((q) => pl(S
 // 8 人の最後の形。順位の表と合戦履歴で使う。i 顔の番号（0 = 自分は me）, sk 強さ, o 順位, w 勝ち, n 戦った数, T 出ていた子, N 控え（[番号, ★]）, k そろったグループ
 const snap = () => [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => !pl(S, i).none).map((i) => { const p = pl(S, i), so = (L) => [...L].sort((a, b) => costOf(b.id) * b.star - costOf(a.id) * a.star || a.id - b.id).map((u) => [u.id, u.star]), T = onBoard(p); return { i: i ? p.id : "me", nm: i && p.human ? p.name : undefined, sk: i && !p.human ? skOf(p) : 0, o: p.out, w: p.log.filter(Boolean).length, n: p.log.length, T: so(T), N: so(p.units.filter((u) => u.y < 4)), k: traits(T).filter((t) => t.lv).map((t) => [t.k, t.n]) }; }).sort((a, b) => a.o - b.o);
 const face = ([id, st]) => `<span class="m" title="${CARDS[id].name} ★${st}" style="--q:${QC[CARDS[id].r]}"><img alt="${CARDS[id].name} ★${st}" src="${URL_[id] || ""}">${st > 1 ? `<i>${"★".repeat(st)}</i>` : ""}</span>`, who = (i) => (i === "me" ? "あなた" : Object.values(RIVALS).find((r) => r[0] === i)?.[1] || "ライバル"), kinds = (k) => k.filter(([x]) => TRAITS[x]).map(([x, n]) => ty(x, n)).join("");
-const table = (A = snap()) => `<span class="rs" tabindex="0" aria-label="順位とパーティ">${A.map((p) => `<span class="r${p.o === 1 ? " top" : ""}${p.i === "me" ? " me" : ""}"><b>${p.o}<small>位</small></b><span class="fc">${ava(p.i)}</span><span class="nm"><strong>${p.nm || who(p.i)}</strong>${p.sk ? tag(p.sk) : ""}<small>${p.w} 勝 ${p.n - p.w} 敗</small></span><span class="pt"><span class="ms">${team(p.T) || "<small>だれも出ていません</small>"}</span><span class="sb">${kinds(p.k)}${p.N.length ? `<small>控え</small>${p.N.map(face).join("")}` : ""}</span></span></span>`).join("")}</span>`;
+const table = (A = snap()) => `<span class="rs" tabindex="0" aria-label="順位とパーティ">${A.map((p) => `<span class="r${p.o === 1 ? " top" : ""}${p.i === "me" ? " me" : ""}"><b>${p.o}<small>位</small></b><span class="fc">${ava(p.i)}</span><span class="nm"><strong>${p.nm ? esc8(p.nm) : who(p.i)}</strong>${p.sk ? tag(p.sk) : ""}<small>${p.w} 勝 ${p.n - p.w} 敗</small></span><span class="pt"><span class="ms">${team(p.T) || "<small>だれも出ていません</small>"}</span><span class="sb">${kinds(p.k)}${p.N.length ? `<small>控え</small>${p.N.map(face).join("")}` : ""}</span></span></span>`).join("")}</span>`;
 // ---- 合戦履歴: 自分の順位が決まったときに 1 件足す（新しい順、100 件まで）。最後まで決まったら、8 人の形 A も入れる
 const HIST = KEY + "_hist", HISTN = KEY + "_hist_net", hist = (net) => { try { const h = JSON.parse(localStorage.getItem(net ? HISTN : HIST)); return Array.isArray(h) ? h : []; } catch { return []; } };
 const lvName = (L, html) => { const l = lvOf(L), t = `難易度 ${ptOf(L)}`; return l < 0 ? t : html ? `${LEVELS[l][0]}<small>${t}</small>` : `${LEVELS[l][0]}（${t}）`; }, lvH = (h) => h.net ? `ともだちと<small>${(h.A || []).filter((p) => p.nm).map((p) => esc8(p.nm)).join("、") || "オンライン"}</small>` : h.lv >= 0 ? lvName(LEVELS[h.lv][1], 1) : h.pt >= 0 ? `難易度 ${h.pt}` : h.A ? lvName(h.A.filter((p) => p.i !== "me").map((p) => p.sk), 1) : "強さを自分で決めた";   // 点数のない前の記録は、最後の形から数える
@@ -298,7 +298,7 @@ function skip() { while (alive8(S).length > 1) { endRound(S, null, Math.random, 
 function finish8() {
   const sp = spec(), me = sp ? vp()[0] : 0, R = endRound(S, B, Math.random, me), m = R.find((x) => x.a === me), w = m.w === 0, gone = S.P.filter((p) => p && p.out && p.hp === 0 && !p.said), next = clear8, again = again8;
   sheet(); if (!sp && S.out > 1) { S.watch = S.pairs.findIndex((q) => q[0] === 0); $("re").disabled = $("up").disabled = true; }   // 負けた直後は、まだ自分の対戦を見せる
-  gone.forEach((p) => (p.said = 1)); S.end = 1; if (!sp || alive8(S).length < 2) rec(); save(); if (!sp) snd(w ? "win" : "lose"); sides(); matches(R); purse(); $("now").className = "txt"; $("now").textContent = `${S.r} 回戦 終わり`; $("go").textContent = "終わり"; const tbl = gone.length ? `<b class="res">脱落: ${gone.map((p) => `${p.name}（${p.out} 位）`).join("、")}</b>` : "";
+  gone.forEach((p) => (p.said = 1)); S.end = 1; if (!sp || alive8(S).length < 2) rec(); save(); if (!sp) snd(w ? "win" : "lose"); sides(); matches(R); purse(); $("now").className = "txt"; $("now").textContent = `${S.r} 回戦 終わり`; $("go").textContent = "終わり"; const tbl = gone.length ? `<b class="res">脱落: ${gone.map((p) => `${esc8(p.name)}（${p.out} 位）`).join("、")}</b>` : "";
   if (sp) { const t = [`${nameOf(w ? m.a : m.b)} の かち`, `${nameOf(w ? m.b : m.a)}${w && m.g ? "のかげ（ダメージ 0）" : ` に ${m.d} ダメージ`}${tbl}`]; return alive8(S).length < 2 ? bar(...t, "結果を見る", ending) : over(...t, "つぎへ", () => { toNext(); next(); }); }
   if (S.out === 1) return bar("かち！", `最後の 1 人になりました！${tbl}`, "結果を見る", () => { snd("champ"); over("優勝！！", `8 人の最後の 1 人になりました！<br>${S.won} 勝 ${S.r - S.won} 敗${table()}`, "タイトルへ戻る", again); });
   if (S.out) { const more = alive8(S).length > 1, t = `${nameOf(m.b)} に負けて脱落。<br>${S.r} 回戦まで ${S.won} 勝 ${S.r - S.won} 敗`; return more ? over(`${S.out} 位`, t + tbl, "結果を見る", () => { toNext(); skip(); }, [["観戦する", () => { toNext(); next(); }], ["タイトルへ戻る", again]]) : bar("まけ…", `♥ −${m.d} で ♥ が 0 に…${tbl}`, "結果を見る", () => over(`${S.out} 位`, t + table(), "タイトルへ戻る", again)); }
@@ -334,4 +334,4 @@ cv.onpointermove = (e) => { if (drag) [drag.x, drag.y] = pt(e); };
 cv.onpointerup = () => { if (!drag) return; const d = drag; drag = null; if (Math.hypot(d.x - d.sx, d.y - d.sy) < 6) return sheet("I"); const c = cellAt(d.x, d.y); if (!c || (c[1] >= 0 && c[1] < 4)) return; const o = S.units.find((u) => u.x === c[0] && u.y === c[1]); if (c[1] >= 4 && d.u.y < 0 && !o && board().length >= S.lv) return tell(`出せるのは ${S.lv} 匹まで`); if (o) { o.x = d.u.x; o.y = d.u.y; } d.u.x = c[0]; d.u.y = c[1]; snd("put"); info(d.u.id, d.u.star, d.u); ui(); }; cv.onpointercancel = () => (drag = null);
 ui(); requestAnimationFrame(loop); title(); pics().then(() => { ui(); title(); document.body.classList.remove("load"); $("start").focus({ focusVisible: false }); }, (e) => { console.error(e); $("ld").lastChild.hidden = false; });
 window.__c = { get S() { return S; }, set S(v) { S = v; ui(); }, get B() { return B; }, buy, ui, pos, finish: finish8 };
-</script><script src="online.js?v=1209j"></script></body></html>
+</script><script src="online.js?v=1209k"></script></body></html>
