@@ -7,7 +7,7 @@
 //  - 終わったら「部屋へ戻る」。部屋の顔ぶれのまま もう一度遊べる
 //  - 部屋に入るときに 計算の部分の版（NETV）をくらべて、ちがえば入れない
 "use strict";
-const NET = (window.NET = { on: false, host: false, seat: 0, peers: {}, here: true, world: null, WS: {}, FS: {}, dc: null, wait: false, hold: false, pending: false, waitEnd: false, A: null });
+const NET = (window.NET = { on: false, host: false, seat: 0, peers: {}, here: true, world: null, WS: Object.create(null), FS: Object.create(null), dc: null, wait: false, hold: false, pending: false, waitEnd: false, A: null });
 const NETV = (() => { const s = [Battle, stats, traits, merge, shop, income, pairUp, smartTurn, botTurn, bestTeam, plan, rate, damage, turn, seeded, mirror].map(String).join("\n") + JSON.stringify([DEFS, TRAITS, KNOW, COST, ODDS, BR, SK, MUL, STAR, BASE, UPCOST, RHP, COPY, BENCH, PLAY.map((c) => c.id)]); let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return VER[0] + "-" + (h >>> 0).toString(36); })();
 const APPID = "kemomimi-gassen/online-1", NAMEK = KEY + "_name", Lc = (s) => (s - NET.seat + 8) % 8, Gs = (i) => (i + NET.seat) % 8, esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const pick = (L) => L.map((u) => ({ id: u.id, star: u.star, x: u.x, y: u.y })), SEATS = [0, 1, 2, 3, 4, 5, 6, 7], rseed = () => (Math.random() * 2 ** 31) | 0;
@@ -20,7 +20,19 @@ let room = null, act = {};
 //  - 部屋の画面で ホストが抜けたら、残った人が それぞれホストに戻って、また先に開いた人に まとまる
 const lt = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]), hi = () => act.hello.send({ v: NETV, ver: VER[0], name: NET.myName }, { target: NET.hostPeer });
 // 届いたものは 中身を消毒してから使う（HTML に使う < > & " ' ` を取る。名前は 20 文字まで。__proto__ などは捨てる）: 改造したページから送られても、ページの中で スクリプトが動かないように
-const clean = (d, k = "", n = 0) => n > 12 ? null : typeof d === "string" ? (k === "name" || k === "nm" ? d.slice(0, 20) : d.slice(0, 400)).replace(/[<>&"'`]/g, "") : typeof d === "number" || typeof d === "boolean" || d === null ? d : Array.isArray(d) ? d.slice(0, 5000).map((x) => clean(x, "", n + 1)) : typeof d === "object" ? Object.fromEntries(Object.entries(d).filter(([q]) => !/^(__proto__|constructor|prototype)$/.test(q)).map(([q, v]) => [clean(q, "", n + 1), clean(v, q, n + 1)])) : null;
+const clean = (d, k = "", n = 0) => n > 12 ? null : typeof d === "string" ? (k === "name" || k === "nm" ? d.slice(0, 20) : d.slice(0, 400)).replace(/[<>&"'`]/g, "") : typeof d === "number" || typeof d === "boolean" || d === null ? d : Array.isArray(d) ? d.slice(0, 5000).map((x) => clean(x, "", n + 1)) : typeof d === "object" ? Object.fromEntries(Object.entries(d).slice(0, 200).map(([q, v]) => [clean(q, "", n + 1), v]).filter(([q]) => !/^(__proto__|constructor|prototype)$/.test(q)).map(([q, v]) => [q, clean(v, q, n + 1)])) : null;
+// 中身の検査（2026-12-09 レビュー）: 改造した相手から 変な値が来ても、固まったり こけたりしないように。直せない形なら そのメッセージは捨てる（どの画面でも同じように捨てるので ずれない）
+const IDS = new Set(PLAY.map((c) => c.id)), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b, z = a) => (typeof v === "number" && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : z), arr = (v, m) => Array.isArray(v) && v.length <= m;
+// けもみみの並び: 遊べる子・★1〜3・マスは 盤の自分の側（y 4〜7）か（bench なら）控え（y −1）。同じマスは 1 匹まで、max 匹まで。おかしい子は 外す
+const okU = (L, max, bench) => { if (!Array.isArray(L)) return []; const seen = new Set(), out = []; for (const u of L) { if (out.length >= max) break; if (!u || !IDS.has(u.id) || !int(u.star, 1, 3)) continue; const onB = int(u.y, 4, ROWS - 1) && int(u.x, 0, COLS - 1), onBe = bench && u.y === -1 && int(u.x, 0, BENCH - 1); if (!onB && !onBe) continue; const c = u.x + "," + u.y; if (seen.has(c)) continue; seen.add(c); out.push({ id: u.id, star: u.star, x: u.x, y: u.y }); } return out; };
+const okSeat = (w) => w && typeof w === "object" && typeof w.name === "string" ? { h: !!w.h, none: !!w.none, name: w.name, id: typeof w.id === "string" || typeof w.id === "number" ? w.id : "me", sk: int(w.sk, 0, 4) ? w.sk : 0, hp: num(w.hp, -999, 999), gold: num(w.gold, 0, 999) | 0, lv: int(w.lv, 3, 8) ? w.lv : 3, units: okU(w.units, BENCH + 8, true), log: arr(w.log, 400) ? w.log.map((x) => !!x) : [], out: int(w.out, 0, 99) ? w.out : 0, said: w.said ? 1 : 0 } : null;
+const okWorld = (W) => { if (!W || !int(W.r, 1, 300) || !arr(W.pairs, 4) || !arr(W.seats, 8) || W.seats.length !== 8) return null; const seats = W.seats.map(okSeat); if (!seats.every(Boolean)) return null;
+  const pairs = W.pairs.filter((q) => Array.isArray(q) && int(q[0], 0, 7) && int(q[1], 0, 7) && q[0] !== q[1]).map((q) => [q[0], q[1], q[2] ? 1 : 0]); if (pairs.length !== W.pairs.length) return null;
+  return { r: W.r, pairs, seats, ...(W.start ? { start: 1 } : {}), ...(W.end ? { end: 1 } : {}), ...(int(W.ff, 1, 300) ? { ff: W.ff } : {}) }; };
+const okFight = (F) => { if (!F || !int(F.r, 1, 300) || !int(F.k, 0, 3) || !Number.isInteger(F.seed) || !F.boards || typeof F.boards !== "object") return null; const boards = {}; for (const [s, L] of Object.entries(F.boards)) { if (!/^[0-7]$/.test(s)) return null; boards[s] = okU(L, 8, false); } return { r: F.r, k: F.k, seed: F.seed, boards }; };
+const okLobby = (d) => { if (!d || typeof d.room !== "string" || typeof d.since !== "number" || !Number.isFinite(d.since) || d.since > Date.now() + 60000 || !arr(d.members, 8) || !d.members.length || !arr(d.rivals, 7)) return null;
+  const members = d.members.filter((m) => m && int(m.seat, 0, 7) && typeof m.name === "string" && typeof m.pid === "string").map((m) => ({ seat: m.seat, name: m.name, pid: m.pid, here: !!m.here })), rivals = d.rivals.filter((q) => Array.isArray(q) && RIVALS[q[0]] && SK[q[1]]).map((q) => [q[0], q[1]]);
+  if (members.length !== d.members.length || rivals.length !== d.rivals.length || new Set(members.map((m) => m.seat)).size !== members.length) return null; return { room: d.room, since: d.since, members, rivals, ver: String(d.ver || ""), busy: !!d.busy }; };
 function beHost() { NET.lost = false; NET.host = true; NET.seat = 0; NET.hostPeer = null; NET.hs = null; NET.peers = {}; }
 async function netJoin(name) {
   const { joinRoom } = await import("./trystero.js?v=0270");
@@ -39,10 +51,10 @@ async function netJoin(name) {
     NET.peers[pid] = { seat, name: String(d.name || "ともだち").slice(0, 12), here: true }; lobbyOut();
   }));
   on("board", H((d, pid) => { const p = NET.peers[pid]; if (p) gotBoard(p.seat, d); }));
-  on("done", H((d, pid) => { const p = NET.peers[pid]; if (p) hostDone(p.seat, d.r); }));
+  on("done", H((d, pid) => { const p = NET.peers[pid]; if (p && int(d?.r, 1, 300)) hostDone(p.seat, d.r); }));
   on("here", H((d, pid) => { const p = NET.peers[pid]; if (p) { p.here = true; lobbyOut(); } }));
   // lobby はホストだけが送る。先に開いた（合戦中でない）ホストなら そちらへ移る
-  on("lobby", (d, pid) => { if (NET.lost) return;
+  on("lobby", (d0, pid) => { if (NET.lost) return; const d = okLobby(d0); if (!d) return;
     if (pid !== NET.hostPeer) {
       const mine = NET.host ? [NET.since, NET.me] : [NET.hs, NET.hostPeer];
       if (NET.host && !NET.on && !NET.A && NET.lobby && lt(mine, [d.since, pid])) return act.lobby.send(NET.lobby, { target: pid });   // あとから開いたホストから来た → こちらを知らせる（相手が合戦の画面にいて 前の知らせを 見のがしていても まとまるように）
@@ -53,7 +65,7 @@ async function netJoin(name) {
   });
   on("nope", fromHost((d) => { if (d.why !== "ver") { beHost(); return lobbyOut(); }   // 合戦が始まった・いっぱい → 自分の部屋に戻って待つ
     lobbyMsg(`版がちがうので入れません（あなた ver. ${VER[0]} / ホスト ver. ${d.ver}）。ページを再読み込みしてから、もう一度入ってください`); room.leave(); room = null; NET.lobby = null; title(); }));
-  on("world", fromHost(gotWorld)); on("fight", fromHost(gotFight)); on("dc", fromHost(gotDc)); on("note", fromHost((d) => NET.on && tell(d.t, "tap")));
+  on("world", fromHost((d) => { const W = okWorld(d); if (W) gotWorld(W); })); on("fight", fromHost((d) => { const F = okFight(d); if (F) gotFight(F); })); on("dc", fromHost((d) => d && int(d.r, 0, 300) && int(d.n, 0, 8) && int(d.m, 0, 8) && gotDc({ r: d.r, n: d.n, m: d.m }))); on("note", fromHost((d) => NET.on && typeof d?.t === "string" && tell(d.t, "tap")));
 }
 // ---- 開始画面の「ひとりで / ともだちと」タブと 部屋（2026-12-08: ダイアログをやめて、開始画面のカードの中に出す）
 //  - ともだちとタブ: 部屋に入る前は なまえ・部屋をつくる・部屋に入る。部屋の中では ライバルのカードと同じ形で 8 人（人が先、残りの席はライバル）
@@ -99,20 +111,21 @@ function title1() {
   if (!net) { $("lvs").hidden = $("rv").hidden = st.hidden = st.disabled = false; o.dataset.s = ""; return; }
   $("cont").hidden = true;
   if (!L) {   // 部屋に入る前（つないでいる間も）
-    $("lvs").hidden = $("rv").hidden = true; st.hidden = true; st.disabled = !!room; ["nmk", "njn"].forEach((k) => $(k) && ($(k).disabled = !!room)); if (o.dataset.s === "pre") return; o.dataset.s = "pre";
+    $("lvs").hidden = $("rv").hidden = true; st.hidden = true; st.disabled = !!room; ["nmk", "njn"].forEach((k) => $(k) && ($(k).disabled = !!room || !!NET.joining)); if (o.dataset.s === "pre") return; o.dataset.s = "pre";
     NET.myName = NET.myName || localStorage.getItem(NAMEK) || "";
     o.innerHTML = `<div class="nb"><label>あなたのなまえ <input id="nn" maxlength="12" value="${esc(NET.myName)}"></label></div>
       <div class="np">
         <section><div class="say"><span class="av" style="--a:#f7cd55"><img alt="" src="img/a4.webp"></span><b>部屋をつくって<br>ともだちを誘おう！</b></div><button class="main" id="nmk">部屋をつくる</button></section>
-        <section><div class="say r"><b>コードをもらったら<br>ここに入れて入ろう！</b><span class="av" style="--a:#c3a3ec"><img alt="" src="img/a2.webp"></span></div><input id="nrn" maxlength="40" autocomplete="off" spellcheck="false" aria-label="部屋コード" placeholder="部屋コード（例 K7MP-3XWR）" value="${esc(JOIN)}"><button class="main" id="njn">部屋に入る</button></section>
+        <section><div class="say r"><b>コードをもらったら<br>ここに入れて入ろう！</b><span class="av" style="--a:#c3a3ec"><img alt="" src="img/a2.webp"></span></div><input id="nrn" maxlength="300" autocomplete="off" spellcheck="false" aria-label="部屋コード" placeholder="部屋コード（例 K7MP-3XWR）" value="${esc(JOIN)}"><button class="main" id="njn">部屋に入る</button></section>
       </div>
       <p class="nm" id="nmsg"></p>
       <p class="nt">部屋コードは、いっしょに遊ぶ人にだけ送ってください。同じ部屋の人とは P2P（直接）でつながります。<br>回線によっては、つながらないことがあります。</p>`;
     // 2026-12-09 ユーザー「なまえの下を 2 つ横に分けて、左に 部屋をつくる、右に 部屋に入る」。吹き出しは それぞれの側に 1 つずつ
     $("nmk").onclick = () => NET.mk(false); $("njn").onclick = () => NET.mk(true);
     $("nrn").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) NET.mk(true); });
-    const nm = () => { const v = $("nn").value.trim().slice(0, 12); if (!v) { $("nn").focus(); lobbyMsg("なまえを入れてください"); return null; } localStorage.setItem(NAMEK, v); return (NET.myName = v); };
-    NET.mk = async (join = !!$("nrn").value.trim()) => { if (room || !nm()) return; const v = $("nrn").value.trim(); if (join && !v) { $("nrn").focus(); lobbyMsg("もらった部屋コードを入れてください"); return; } const r = join ? readCode(v) : NEWC; if (!r) { $("nrn").focus(); lobbyMsg("部屋コードは 8 文字です（例 K7MP-3XWR）。もらったコードを そのまま入れてください"); return; } lobbyMsg("つないでいます…"); await netJoin(r); lobbyOut(); };
+    const nm = () => { const v = $("nn").value.trim().slice(0, 12); if (!v) { $("nn").focus(); lobbyMsg("なまえを入れてください"); return null; } try { localStorage.setItem(NAMEK, v); } catch {} return (NET.myName = v); };
+    NET.mk = async (join = !!$("nrn").value.trim()) => { if (room || NET.joining || !nm()) return; const v = $("nrn").value.trim(); if (join && !v) { $("nrn").focus(); lobbyMsg("もらった部屋コードを入れてください"); return; } const r = join ? readCode(v) : NEWC; if (!r) { $("nrn").focus(); lobbyMsg("部屋コードは 8 文字です（例 K7MP-3XWR）。もらったコードを そのまま入れてください"); return; } lobbyMsg("つないでいます…"); NET.joining = true; title();   // 連打しても 1 回だけ（2026-12-09 Codex のレビュー）
+      try { await netJoin(r); lobbyOut(); } catch (e) { console.error(e); try { room?.leave(); } catch {} room = null; NET.room = null; lobbyMsg("つなげませんでした。少し待ってから、もう一度ためしてください"); } finally { NET.joining = false; title(); } };
     return;
   }
   if (NET.host && !L.busy && JSON.stringify(L.rivals) !== JSON.stringify(rivalsOf(L.members.length))) return lobbyOut();   // 強さを変えた → みんなへ
@@ -151,8 +164,9 @@ function issue() {   // 組の人がそろった組から、戦いを配る。�
   A.pairs.forEach(([a, b], k) => { if (NET.F[k] || ![a, b].every((s) => !isH(A, s) || NET.ready[s])) return; const F = (NET.F[k] = { r: A.r, k, seed: rseed(), boards: { [a]: bdOf(A, a), [b]: bdOf(A, b) } }); act.fight.send(F); try { gotFight(F); } catch (e) { console.error(e); } });   // 自分の画面でこけても、配るのは止めない
   if (A.pairs.every((_, k) => NET.F[k])) resolve();
 }
-function gotBoard(seat, d) {
-  const A = NET.A; if (!A || d.r !== A.r || pl(A, seat).out || NET.ready[seat]) return; NET.ready[seat] = d; const p = pl(A, seat); p.units = pick(d.units); p.lv = d.lv; p.gold = d.gold; issue();
+function gotBoard(seat, d) {   // 入る人の盤は 確かめてから使う（出せる数 3〜8、盤の自分の側だけ、遊べる子・★1〜3）
+  const A = NET.A; if (!A || !d || d.r !== A.r || pl(A, seat).out || NET.ready[seat]) return; const lv = int(d.lv, 3, 8) ? d.lv : 3, units = okU(d.units, lv, false); if (!units.length) return;
+  NET.ready[seat] = { r: d.r, units, lv, gold: num(d.gold, 0, 999) | 0 }; const p = pl(A, seat); p.units = pick(units); p.lv = lv; p.gold = NET.ready[seat].gold; issue();
 }
 function resolve() {   // 全部の組が出た: 結果を入れて、次の回戦（ライバルの行動・組み合わせ）を作って配る
   const A = NET.A; NET.F.done = 1; applyR(A, fightAll(NET.F, A.pairs, A.r), (s) => pl(A, s), -1, true);
@@ -185,7 +199,7 @@ const fights = () => NET.FS[NET.world.r] || {}, allF = () => NET.world.pairs.eve
 const allDone = () => !!NET.dc && (NET.dc.r > NET.world.r || (NET.dc.r === NET.world.r && NET.dc.n >= NET.dc.m));   // 先の回戦の数が来ていたら、この回戦は みんな見終わっている
 function gotWorld(W) {
   if (W.start) {
-    NET.on = true; NET.WS = {}; NET.FS = {}; NET.dc = null; NET.wait = NET.hold = NET.pending = NET.waitEnd = false; NET.mis = NET.chk = 0; NET.sent = {}; NET.WE = null; NET.seen = NET.asR = 0; NET.early = 0; NET.calc = 0;   /* 前の合戦の「見終わった」を持ちこさない */ $("dlg").open && $("dlg").close(); $("ov").classList.remove("on"); $("bar").hidden = true;
+    NET.on = true; NET.WS = Object.create(null); NET.FS = Object.create(null); NET.dc = null; NET.wait = NET.hold = NET.pending = NET.waitEnd = false; NET.mis = NET.chk = 0; NET.sent = {}; NET.WE = null; NET.seen = NET.asR = 0; NET.early = 0; NET.calc = 0;   /* 前の合戦の「見終わった」を持ちこさない */ $("dlg").open && $("dlg").close(); $("ov").classList.remove("on"); $("bar").hidden = true;
     S = { r: 1, hp: RHP, gold: 5, lv: 3, units: [], shop: shop(3, Math.random), log: [], out: 0, won: 0, P: [] }; B = null; busy = false; applyW(W); document.body.classList.add("net"); untitle(); return;
   }
   if (!NET.on) return; if (W.end) NET.WE = W; if (!(W.end && NET.WS[W.r])) NET.WS[W.r] = W;   // 決着の world は 最後の回戦と同じ番号。観戦が遅れている人が まだ見ていない回戦の形を 上書きしない
@@ -195,7 +209,7 @@ function gotWorld(W) {
 function gotFight(F) { (NET.FS[F.r] = NET.FS[F.r] || {})[F.k] = F; if (NET.on && NET.world && F.r === NET.world.r) onFight(F); }
 function gotDc(d) { if (!NET.dc || d.r >= NET.dc.r) NET.dc = d; if (NET.on) { if (NET.hold) return finish8(); netAgain(); ui(); } }
 function onFight(F) {
-  for (const s in F.boards) { const i = Lc(+s), p = pl(S, i); if (i && p.human) p.units = F.boards[s].map((u) => ({ ...u })); }   // ほかの人の盤も、ここで見えるようになる
+  for (const s in F.boards) { if (!/^[0-7]$/.test(s)) continue; const i = Lc(+s), p = pl(S, i); if (i && p.human) p.units = F.boards[s].map((u) => ({ ...u })); }   // ほかの人の盤も、ここで見えるようになる
   const k = S.pairs.findIndex((q) => q[0] === 0);
   if (F.k === k && NET.wait && !S.out) { NET.wait = false; B = mkBattle(k); snd("start"); busy = true; done = false; acc = 0; fx = []; sel = null; look = null; }
   if (NET.hold && allF()) finish8(); else ui();
@@ -209,13 +223,13 @@ function applyW(W) {
   Object.values(NET.FS[W.r] || {}).forEach(onFight);
 }
 // 組 k の戦い。前の席が side 0（ホストと同じ計算）。自分の画面で上下が逆の組なら、見るときだけ入れかえる
-function mkBattle(k) { const [a, b] = NET.world.pairs[k], F = fights()[k], q = new Battle(F.boards[a].map((u) => ({ ...u })), mirror(F.boards[b]), seeded(F.seed)); return S.pairs[k][3] ? flipB(q) : q; }
+function mkBattle(k) { const [a, b] = NET.world.pairs[k], F = fights()[k], q = new Battle((F.boards[a] || []).map((u) => ({ ...u })), mirror(F.boards[b] || []), seeded(F.seed)); return S.pairs[k][3] ? flipB(q) : q; }
 function flipB(q) {
   const f = () => q.u.forEach((u) => { u.x = COLS - 1 - u.x; u.y = ROWS - 1 - u.y; u.px = COLS - 1 - u.px; u.py = ROWS - 1 - u.py; u.side = 1 - u.side; });
   f(); const st = q.step.bind(q); q.step = (dt) => { f(); st(dt); f(); if (q.over !== null && !q.fl) { q.fl = 1; q.over = 1 - q.over; } }; q.T = [q.T[1], q.T[0]]; return q;
 }
 function fightAll(FS, pairs, r) {   // 全部の組を、配られた種で計算する（rank.js の endRound と同じ数え方）
-  return pairs.map(([a, b, g], k) => { const F = FS[k], q = new Battle(F.boards[a].map((u) => ({ ...u })), mirror(F.boards[b]), seeded(F.seed)); while (q.over === null && q.t < 120) q.step(); const w = q.over === 0 ? 0 : 1; return { a, b, g, w, d: damage(r, q.alive(w).length), bonus: [tv(q.T[0], "はいたつ"), tv(q.T[1], "はいたつ")] }; });
+  return pairs.map(([a, b, g], k) => { const F = FS[k], q = new Battle((F.boards[a] || []).map((u) => ({ ...u })), mirror(F.boards[b] || []), seeded(F.seed)); while (q.over === null && q.t < 120) q.step(); const w = q.over === 0 ? 0 : 1; return { a, b, g, w, d: damage(r, q.alive(w).length), bonus: [tv(q.T[0], "はいたつ"), tv(q.T[1], "はいたつ")] }; });
 }
 function applyR(X, R, P, meSeat, host) {   // 席の番号で結果を入れる。順位の同点は 席の番号の順（どの画面でも同じになるように）
   const seats = SEATS.filter((s) => !P(s).out);
@@ -230,7 +244,9 @@ endRound = function (X, Bt, rnd, me) {
   const R = fightAll(fights(), NET.world.pairs, NET.world.r); applyR(S, R, (s) => pl(S, Lc(s)), NET.seat, false); NET.calc = NET.world.r;   // 照合は 自分の画面で計算した回だけ
   return R.map(({ a, b, g, w, d, bonus }) => { const x = Lc(a), y = Lc(b); return y === 0 && !g ? { a: 0, b: x, g: 0, w: 1 - w, d, bonus: [bonus[1], bonus[0]] } : { a: x, b: y, g, w, d, bonus }; });
 };
-finish8 = function () {   // 自分の戦いを見終わった → 見終わったことをホストへ。全員が見終わるまで、自分の勝ち負けだけ見せて待つ（まわりの結果を先に知らないように）
+finish8 = function () {   // ホストが抜けたあと（lost）は 何もしない: 「部屋へ戻る」を 待機の画面で上書きしないように（2026-12-09 Codex のレビュー）
+  if (NET.lost) return;
+  // 自分の戦いを見終わった → 見終わったことをホストへ。全員が見終わるまで、自分の勝ち負けだけ見せて待つ（まわりの結果を先に知らないように）
   if (!NET.on) return finish0(); const r = NET.world.r;
   if (part() && !NET.sent?.[r]) { NET.sent = { [r]: 1 }; NET.host ? hostDone(0, r) : act.done.send({ r }, { target: NET.hostPeer }); }
   if (!allF() || !allDone()) { if (!NET.hold) { NET.hold = true; mine(); } holdLab(); return ui(); }
@@ -248,7 +264,7 @@ function mine() {   // ほかの組がまだのあいだ、自分の勝ち負け
   over0(w ? "かち！" : "まけ…", `${w ? `${nameOf(S.next)} に ${S.ghost ? "（かげなので 0）" : d} ダメージ` : `♥ −${d}`}<br><small>みんなが見終わったら、結果が出ます</small>`, "ほかの人を待っています", () => {}); $("ov").querySelector(".main").disabled = true;
 }
 nextRound = function (X, rnd) {   // 「つぎへ」: 次の world が来ていて、戦った人が全員 見終わっていたら進む
-  if (!NET.on) return nextRound0(X, rnd);
+  if (!NET.on) return nextRound0(X, rnd); if (NET.lost) return;
   if (S.due) { S.gold += S.due; S.due = 0; } const W = NET.WS[NET.world.r + 1]; NET.wait = false;
   if ((!W || W === NET.WE) && NET.WE?.ff && NET.WE.r > NET.world.r) { NET.pending = false; const E = NET.WE; setTimeout(() => { if (NET.on && !NET.waitEnd) { applyW(E); ending(); uncut(); } }, 50); return; }   // 人が全員 脱落して、ライバルだけで最後まで計算された: 途中の回戦は来ないので 結果へ
   if (!W || (part() && !allDone())) { NET.pending = true; return; }
@@ -282,7 +298,7 @@ NET.ui = function () {   // ui() の最後に呼ばれる。右下は「たた�
 };
 function netBack() {   // 合戦が終わった（または脱落した）あと、部屋へ戻る。1 人用の保存から元の画面にもどす
   NET.on = false; NET.wait = NET.hold = NET.pending = NET.waitEnd = false; document.body.classList.remove("net"); $("ov").classList.remove("on"); $("bar").hidden = true; B = null; busy = false; done = false; look = null; sel = null; fx = [];
-  let T = null; try { T = JSON.parse(localStorage.getItem(KEY)); } catch {} S = !T || !T.units || !T.P || T.out === 1 || (T.out && alive8(T).length < 2) ? fresh() : T;
+  let T = null; try { T = JSON.parse(localStorage.getItem(KEY)); } catch {} S = !okSave(T) || T.out === 1 || (T.out && alive8(T).length < 2) ? fresh() : T;
   title(); NET.here = true; lobbyShow();
   if (NET.host) { if (NET.A?.ended) NET.A = null; lobbyOut(); } else act.here.send({}, { target: NET.hostPeer });
 }
