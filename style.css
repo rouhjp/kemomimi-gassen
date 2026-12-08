@@ -152,7 +152,7 @@ iframe{position:absolute;left:-3000px;width:900px;height:700px;visibility:hidden
 @media(min-width:981px){#rv{grid-template-columns:repeat(7,minmax(0,112px))}#rv .rv,#rv .rv:nth-child(5){grid-column:auto}}
 @media(max-width:900px),(max-height:500px){#rv{grid-template-columns:repeat(8,minmax(0,1fr))}#rv .rv{grid-column:span 2}#rv .rv:nth-child(5){grid-column:2/span 2}}
 @media(max-height:500px){#rv{grid-template-columns:repeat(7,minmax(0,1fr))}#rv .rv,#rv .rv:nth-child(5){grid-column:auto}}
-.ms .gp{display:flex;flex-wrap:wrap;gap:5px}.ms:has(.gp){gap:5px 12px}
+.ms .gp{display:flex;flex-wrap:wrap;gap:5px}.ms:has(.gp){gap:5px}
 #odl{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);margin:0;display:flex;justify-content:center;align-items:center;gap:12px;padding:4px 16px 3px;background:var(--paper);border-radius:12px 12px 0 0;white-space:nowrap;font-size:11.5px;line-height:1.3;color:var(--sub);pointer-events:none}#odl[hidden]{display:none}@media(max-height:780px){#odl{bottom:-6px}}#now.nx{visibility:hidden}
 @media(max-width:900px),(max-height:500px){#odl{display:none}body:not(.ti) #now.nx{visibility:visible}}
 .od{display:inline-flex;align-items:center;gap:2px;padding-bottom:1px;border-bottom:2px solid var(--q)}.od .ic{width:12px;height:12px}.od b{margin-left:4px}
@@ -179,4 +179,4 @@ iframe{position:absolute;left:-3000px;width:900px;height:700px;visibility:hidden
 /* 2026-12-08: 合戦履歴の「ひとりで / ともだちと」 */
 #dlg.hs[open]:has(.hm){grid-template-rows:auto auto minmax(0,1fr)}.hs .tabs.hm{margin:0;justify-content:flex-start;gap:6px}.hs .tabs.hm button{padding:4px 14px;font-size:13px}
 /* 「全員」は記号だけ（8 匹でも 1 行に入るように、2026-12-08 ユーザー） */.g .mo{padding:1px 9px;font-size:14px;line-height:20px}.g .mo:after{content:"▾"}.g[open] .mo:after{content:"▴"}
-@media(min-width:901px) and (max-width:1000px){.g summary{grid-template-columns:46px 178px minmax(0,1fr) auto;gap:0 8px}.g summary .ms{gap:4px}}
+@media(min-width:901px) and (max-width:1000px){.g summary{grid-template-columns:46px 178px minmax(0,1fr) auto;gap:0 8px}.g summary .ms,.g summary .ms .gp{gap:4px}}
