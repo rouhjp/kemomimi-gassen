@@ -10,7 +10,7 @@
 <meta property="og:title" content="けもみみ合戦">
 <meta property="og:description" content="けもみみを雇って並べて、あとは自動で戦うオートバトラー。8 人で戦って、最後の 1 人を目指そう。ブラウザで無料で遊べます。">
 <meta property="og:url" content="https://rouhjp.github.io/kemomimi-gassen/">
-<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxf7j355">
+<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxf9288y">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="けもみみ合戦。けもみみたちが並んでいる絵">
@@ -30,7 +30,7 @@
 </div>
 <dialog id="dlg"></dialog>
 <iframe id="dress" title="着せ替え" tabindex="-1" aria-hidden="true"></iframe>
-<script src="cards.js?v=1205p"></script><script src="img/list.js?v=d46c3eef"></script><script src="logic.js?v=1209a"></script><script src="rank.js?v=1207a"></script><script src="plan.js?v=1206b"></script><script src="sound.js?v=1205e"></script><script>
+<script src="cards.js?v=1205p"></script><script src="img/list.js?v=d46c3eef"></script><script src="logic.js?v=1209a"></script><script src="rank.js?v=1207a"></script><script src="plan.js?v=1206b"></script><script src="sound.js?v=1209b"></script><script>
 "use strict";
 const snd = (n, o) => SND.play(n, o);   // 効果音は sound.js
 const $ = (i) => document.getElementById(i), KEY = "mimimoke_chess8", INK = "#28201a", cv = $("c"), g = cv.getContext("2d"), wait = (ms) => new Promise((r) => setTimeout(r, ms)), QC = { N: "#b9b1a3", R: "#6ba3cf", SR: "#e2a93b", SSR: "#e07fa8" };   // QC = 値段ごとの、わくの色
@@ -92,7 +92,9 @@ function drawBoard() {   // 盤とひかえのベンチ。形が変わったと�
 function paintBoard() {
   if (!cv.width || !cv.height) return;
   drawBoard(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(bd, 0, 0); g.setTransform(V.D, 0, 0, V.D, 0, 0); const cell = (x, y) => y < 0 ? rr(V.bx + x * V.cw * .98 + 4, V.by + 2, V.cw * .98 - 8, V.ch - 6, 9) : rr(V.x0 + x * V.cw + 3, V.y0 + y * V.ch + 3, V.cw - 6, V.ch - 6, 9);
-  if (!B && !spec() && !drag && !board().length) { g.font = `700 ${Math.max(13, V.cw * .24)}px "Zen Maru Gothic","Yu Gothic UI",sans-serif`; g.fillStyle = "#4f5f38"; g.textAlign = "center"; g.fillText(bench().length ? "控えから ここへ動かしてね" : "下から雇って、ここに並べよう", V.x0 + V.cw * COLS / 2, V.y0 + V.ch * 6.1); g.textAlign = "left"; }
+  if (!B && !spec() && !drag && !board().length) { g.font = `700 ${Math.max(13, V.cw * .24)}px "Zen Maru Gothic","Yu Gothic UI",sans-serif`; g.fillStyle = "#4f5f38"; g.textAlign = "center"; g.fillText(bench().length ? "控えから ここへ動かしてね" : "下から雇って、ここに並べよう", V.x0 + V.cw * COLS / 2, V.y0 + V.ch * 6.1);
+    if (PHONE.matches) { g.font = `500 ${Math.max(11, V.cw * .19)}px "Zen Maru Gothic","Yu Gothic UI",sans-serif`; g.fillStyle = "#6b7a52"; g.fillText(bench().length ? "けもみみを押すと 説明が見られるよ" : "募集のけもみみは 長押しで 説明が見られるよ", V.x0 + V.cw * COLS / 2, V.y0 + V.ch * 6.75); }   // スマホだけ（2026-12-09 ユーザー「長押しは 直感的に分からないので 盤に書いておく」）
+    g.textAlign = "left"; }
   if (drag) { g.fillStyle = "rgba(255,255,255,.3)"; for (let y = 4; y < ROWS; y++) for (let x = 0; x < COLS; x++) { cell(x, y); g.fill(); } const c = cellAt(drag.x, drag.y); if (c && (c[1] < 0 || c[1] >= 4)) { g.strokeStyle = "#fff"; g.lineWidth = 5; cell(...c); g.stroke(); } }
 }
 function star(x, y, r, c) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .48 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.fill(); }
@@ -293,7 +295,7 @@ function cutin() {
 addEventListener("pointerdown", uncut, true);
 const again8 = () => { if (window.NET?.on) return NET.quit(false); if (S.end && alive8(S).length > 1) toNext(); $("bar").hidden = true; $("ov").classList.remove("on"); clear8(); title(); };   // 結果のあとは開始画面へ（次の回戦から続けられる）
 const paused = () => busy && B && !S.end;   // 戦いの途中。開始画面にいる間は止めておき、「つづきから」で同じ場面から（組み直しはできない）
-function ending() { const w = [1, 2, 3, 4, 5, 6, 7].find((i) => S.P[i].out === 1); over(`${nameOf(w)} の優勝！`, `${S.r} 回戦で決着。あなたは ${S.out} 位でした。${table()}`, "タイトルへ戻る", again8); }
+function ending() { const w = [1, 2, 3, 4, 5, 6, 7].find((i) => S.P[i].out === 1); snd("end"); over(`${nameOf(w)} の優勝！`, `${S.r} 回戦で決着。あなたは ${S.out} 位でした。${table()}`, "タイトルへ戻る", again8); }
 function skip() { while (alive8(S).length > 1) { endRound(S, null, Math.random, -1); if (alive8(S).length > 1) toNext(); } B = null; busy = false; rec(); save(); ending(); }   // S.pairs が決まっているところから、最後まで計算する
 function finish8() {
   const sp = spec(), me = sp ? vp()[0] : 0, R = endRound(S, B, Math.random, me), m = R.find((x) => x.a === me), w = m.w === 0, gone = S.P.filter((p) => p && p.out && p.hp === 0 && !p.said), next = clear8, again = again8;
