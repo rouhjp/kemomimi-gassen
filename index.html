@@ -10,7 +10,7 @@
 <meta property="og:title" content="けもみみ合戦">
 <meta property="og:description" content="けもみみを雇って並べて、あとは自動で戦うオートバトラー。8 人で戦って、最後の 1 人を目指そう。ブラウザで無料で遊べます。">
 <meta property="og:url" content="https://rouhjp.github.io/kemomimi-gassen/">
-<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxenj41f">
+<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxeoj66j">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="けもみみ合戦。けもみみたちが並んでいる絵">
@@ -209,7 +209,7 @@ $("spd").onclick = () => { spd = spd === 1 ? 2 : spd === 2 ? 4 : 1; $("spd").tex
 function over(h, p, b, f, more = []) { const E = $("ov").firstChild; E.innerHTML = `<h1>${h}</h1><div class="bd">${p}</div>`; E.classList.toggle("fin", p.includes('class="rs"')); [[b, f], ...more].forEach(([t, fn], i) => { const k = document.createElement("button"); if (!i) k.className = "main"; k.textContent = t; k.onclick = () => { $("ov").classList.remove("on"); fn(); }; E.append(k); }); if (E.classList.contains("fin")) { const k = document.createElement("button"); k.textContent = "結果をシェア"; k.onclick = () => share(); E.append(k); } $("ov").classList.add("on"); E.querySelector(".main").focus(); }
 // 結果をシェア: 順位ごとのページ r/<順位>.html を先に作ってあり（release.js）、SNS にはその絵が出る。開くとゲームへ移る。スマホは 端末の共有、PC は X の投稿画面（投稿は本人が押す）
 const SQ = { きし: "🟨🟡💛", ぐんたい: "⬛⚫🖤", めぐみ: "🟩🟢💚", のんびり: "🟪🟣💜", はたらく: "🟧🟠🧡", たび: "🟦🔵💙", はいたつ: "🟥🔴❤️" };   // シェアの文で、最後の盤を グループの色で見せる。★1 四角・★2 丸・★3 ハート（ユーザーの案）。同じグループは まとめて、★の多い順
-const byGroup = (T) => { const n = {}, top = {}; T.forEach((u) => { const k = DEFS[u[0]][2]; (n[k] = n[k] || []).push(u); top[u[0]] = Math.max(top[u[0]] || 0, u[1]); }); const uq = (k) => new Set(n[k].map((u) => u[0])).size; return Object.keys(n).sort((a, b) => uq(b) - uq(a) || n[b].length - n[a].length || a.localeCompare(b)).map((k) => n[k].sort((a, b) => top[b[0]] - top[a[0]] || costOf(b[0]) - costOf(a[0]) || a[0] - b[0] || b[1] - a[1])); };   // 同じグループをまとめる。グループの順は、効果と同じく ちがう子の数で（同じ子の 2 匹目は数えない）。中は★の多い順、同じ子はとなりに。履歴・順位の表・シェアで同じ並び
+const byGroup = (T) => { const n = {}, top = {}; T.forEach((u) => { const k = DEFS[u[0]][2]; (n[k] = n[k] || []).push(u); top[u[0]] = Math.max(top[u[0]] || 0, u[1]); }); const uq = (k) => new Set(n[k].map((u) => u[0])).size; const O = Object.keys(TRAITS), lv = (k) => (TRAITS[k] ? TRAITS[k].at.filter((x) => uq(k) >= x).length : 0); return Object.keys(n).sort((a, b) => lv(b) - lv(a) || uq(b) - uq(a) || O.indexOf(a) - O.indexOf(b)).map((k) => n[k].sort((a, b) => top[b[0]] - top[a[0]] || costOf(b[0]) - costOf(a[0]) || a[0] - b[0] || b[1] - a[1])); };   // 同じグループをまとめる。グループの順は 下に出るグループの並び（traits: 段の多い順 → ちがう子の数 → TRAITS の順）と同じ（2026-12-08 ユーザー「キャラの並び順と、その下のグループの並び順をあわせたい」）。中は★の多い順、同じ子はとなりに。履歴・順位の表・シェアで同じ並び
 const squares = (T) => byGroup(T).map((g) => { const k = DEFS[g[0][0]][2]; return g.map(([, st]) => [...(SQ[k] || "⬜⚪🤍")].filter((c) => c !== "️")[st - 1] + (k === "はいたつ" && st === 3 ? "️" : "")).join(""); }).join("");
 const team = (T) => byGroup(T).map((g) => `<span class="gp">${g.map(face).join("")}</span>`).join("");
 function shareOf() { const p = snap().find((x) => x.i === "me"), pt = `(難易度 ${ptOf(S.P.slice(1).map(skOf))})`, q = squares(p.T); return { text: `#けもみみ合戦 ${p.o === 1 ? "優勝しました！" : `${p.o}位でした`}${pt}${q ? `\nチーム ${q}` : ""}\n`, url: new URL(`r/${p.o}.html`, location.origin + location.pathname).href }; }   // 短く（ユーザー 2026-12-05）
