@@ -95,7 +95,7 @@ function title1() {
     NET.myName = NET.myName || localStorage.getItem(NAMEK) || "";
     o.innerHTML = `<div class="nb"><label>あなたのなまえ <input id="nn" maxlength="12" value="${esc(NET.myName)}"></label>
       <label>部屋の名前 <input id="nrn" maxlength="24" value="${esc(JOIN)}"></label>
-      <p class="nm" id="nmsg">同じ部屋の名前を入れた人どうしで遊べます。空のまま入ると、部屋の名前ができます。ライバルが残りの席に入って、8 人で戦います。</p></div>`;
+      <p class="nm" id="nmsg">同じ部屋の名前を入れた人どうしで遊べます。空のままなら、ランダムな名前で新しい部屋をつくります。ライバルが残りの席に入って、8 人で戦います。</p></div>`;
     const nm = () => { const v = $("nn").value.trim().slice(0, 12); if (!v) { $("nn").focus(); lobbyMsg("なまえを入れてください"); return null; } localStorage.setItem(NAMEK, v); return (NET.myName = v); };
     NET.mk = async () => { if (room || !nm()) return; const w = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join(""); const r = $("nrn").value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase().slice(0, 24) || `kemo-${w()}-${w()}`; lobbyMsg("つないでいます…"); await netJoin(r); lobbyOut(); };
     return;

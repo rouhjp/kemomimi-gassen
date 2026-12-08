@@ -10,7 +10,7 @@
 <meta property="og:title" content="けもみみ合戦">
 <meta property="og:description" content="けもみみを雇って並べて、あとは自動で戦うオートバトラー。8 人で戦って、最後の 1 人を目指そう。ブラウザで無料で遊べます。">
 <meta property="og:url" content="https://rouhjp.github.io/kemomimi-gassen/">
-<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxefal4p">
+<meta property="og:image" content="https://rouhjp.github.io/kemomimi-gassen/og.png?v=mxeg1jej">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="けもみみ合戦。けもみみたちが並んでいる絵">
@@ -334,4 +334,4 @@ cv.onpointermove = (e) => { if (drag) [drag.x, drag.y] = pt(e); };
 cv.onpointerup = () => { if (!drag) return; const d = drag; drag = null; if (Math.hypot(d.x - d.sx, d.y - d.sy) < 6) return sheet("I"); const c = cellAt(d.x, d.y); if (!c || (c[1] >= 0 && c[1] < 4)) return; const o = S.units.find((u) => u.x === c[0] && u.y === c[1]); if (c[1] >= 4 && d.u.y < 0 && !o && board().length >= S.lv) return tell(`出せるのは ${S.lv} 匹まで`); if (o) { o.x = d.u.x; o.y = d.u.y; } d.u.x = c[0]; d.u.y = c[1]; snd("put"); info(d.u.id, d.u.star, d.u); ui(); }; cv.onpointercancel = () => (drag = null);
 ui(); requestAnimationFrame(loop); title(); pics().then(() => { ui(); title(); document.body.classList.remove("load"); $("start").focus({ focusVisible: false }); }, (e) => { console.error(e); $("ld").lastChild.hidden = false; });
 window.__c = { get S() { return S; }, set S(v) { S = v; ui(); }, get B() { return B; }, buy, ui, pos, finish: finish8 };
-</script><script src="online.js?v=1209g"></script></body></html>
+</script><script src="online.js?v=1209h"></script></body></html>
